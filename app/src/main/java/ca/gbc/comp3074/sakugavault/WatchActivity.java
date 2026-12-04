@@ -17,6 +17,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -121,6 +122,8 @@ public class WatchActivity extends AppCompatActivity {
     private int durationSeconds;
     private boolean loaded;
     private boolean fullscreen;
+    /** Width of the details column on tablets, in pixels (from layout-sw600dp/activity_watch.xml). */
+    private int tabletDetailsWidth;
     private boolean inWatchList;
     /** Saved ids from Room; observed for the whole life of the page. */
     private LiveData<List<String>> savedIds;
@@ -680,6 +683,12 @@ public class WatchActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ full screen
 
     private void setFullscreen(boolean on) {
+        if (isTablet()) {
+            // Tablets have room for the details in landscape, so full screen is just the button (no rotating).
+            fullscreen = on;
+            applyLayout();
+            return;
+        }
         setRequestedOrientation(on
                 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
@@ -695,17 +704,34 @@ public class WatchActivity extends AppCompatActivity {
         applyLayout();
     }
 
-    /** Portrait: 16:9 player with details below. Landscape: player fills the screen. */
+    /**
+     * True if layout-sw600dp/activity_watch.xml was loaded. We check the layout itself (the player sits in its
+     * own row there, not straight in "root") instead of the screen size, because the screen size can change
+     * after the layout was loaded (split screen, foldables) and this activity doesn't reload it.
+     */
+    private boolean isTablet() {
+        return playerContainer.getParent() != findViewById(R.id.root);
+    }
+
+    /**
+     * Phone: portrait = 16:9 player with details below, landscape = player fills the screen.
+     * Tablet: see applyTabletLayout().
+     */
     private void applyLayout() {
-        fullscreen = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        ViewGroup.LayoutParams params = playerContainer.getLayoutParams();
-        if (fullscreen) {
-            params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        boolean landscape = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        if (isTablet()) {
+            applyTabletLayout(landscape);
         } else {
-            int width = getResources().getDisplayMetrics().widthPixels;
-            params.height = width * 9 / 16;
+            fullscreen = landscape;
+            ViewGroup.LayoutParams params = playerContainer.getLayoutParams();
+            if (fullscreen) {
+                params.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            } else {
+                int width = getResources().getDisplayMetrics().widthPixels;
+                params.height = width * 9 / 16;
+            }
+            playerContainer.setLayoutParams(params);
         }
-        playerContainer.setLayoutParams(params);
         topBar.setVisibility(fullscreen ? View.GONE : View.VISIBLE);
         detailsScroll.setVisibility(fullscreen ? View.GONE : View.VISIBLE);
         playerView.setFullscreenButtonState(fullscreen);
@@ -718,6 +744,48 @@ public class WatchActivity extends AppCompatActivity {
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars());
         }
+    }
+
+    /**
+     * Tablet: landscape = player on the left with the details beside it, portrait = details under the player.
+     * This activity handles rotation itself (configChanges in the manifest), so the layout file isn't reloaded
+     * when you rotate. That's why we flip the row here instead of using a separate landscape layout.
+     * Full screen only happens when the user presses the player's full-screen button.
+     */
+    private void applyTabletLayout(boolean landscape) {
+        LinearLayout row = (LinearLayout) playerContainer.getParent();
+        LinearLayout.LayoutParams player = (LinearLayout.LayoutParams) playerContainer.getLayoutParams();
+        LinearLayout.LayoutParams details = (LinearLayout.LayoutParams) detailsScroll.getLayoutParams();
+        if (tabletDetailsWidth == 0) {
+            tabletDetailsWidth = details.width; // the 400dp from the XML, saved before we change it below
+        }
+        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+        boolean sideBySide = landscape && !fullscreen;
+        row.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+
+        if (fullscreen) {
+            player.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            player.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            player.weight = 0;
+        } else if (sideBySide) {
+            // the details column keeps its width, the player gets the rest and stays 16:9
+            player.width = 0;
+            player.weight = 1;
+            player.height = (screenWidth - tabletDetailsWidth) * 9 / 16;
+            details.width = tabletDetailsWidth;
+            details.height = ViewGroup.LayoutParams.MATCH_PARENT;
+            details.weight = 0;
+        } else {
+            // portrait: same as the phone, full-width 16:9 player and the details fill the space under it
+            player.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            player.weight = 0;
+            player.height = screenWidth * 9 / 16;
+            details.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            details.height = 0;
+            details.weight = 1;
+        }
+        playerContainer.setLayoutParams(player);
+        detailsScroll.setLayoutParams(details);
     }
 
     // ------------------------------------------------------------------ details
