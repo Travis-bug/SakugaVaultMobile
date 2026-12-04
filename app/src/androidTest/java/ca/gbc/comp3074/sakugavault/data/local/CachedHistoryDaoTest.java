@@ -1,0 +1,183 @@
+package ca.gbc.comp3074.sakugavault.data.local;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.content.Context;
+import android.database.Cursor;
+
+import androidx.lifecycle.LiveData;
+import androidx.room.Room;
+import androidx.test.core.app.ApplicationProvider;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import androidx.test.platform.app.InstrumentationRegistry;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
+
+/**
+ * Integration tests for the cached watch history (table "CachedHistoryEntry").
+ * Runs against a real SQLite database on the emulator, kept in memory so nothing is left behind.
+ */
+@RunWith(AndroidJUnit4.class)
+public class CachedHistoryDaoTest {
+
+    private SakugaVaultDatabase db;
+    private CachedHistoryDao dao;
+
+    @Before
+    public void openDatabase() {
+        Context context = ApplicationProvider.getApplicationContext();
+        db = Room.inMemoryDatabaseBuilder(context, SakugaVaultDatabase.class)
+                .allowMainThreadQueries()
+                .build();
+        dao = db.cachedHistoryDao();
+    }
+
+    @After
+    public void closeDatabase() {
+        db.close();
+    }
+
+    private static CachedHistoryEntry entry(String animeId, int episode, String lastWatchedAt) {
+        CachedHistoryEntry e = new CachedHistoryEntry();
+        e.animeId = animeId;
+        e.title = "Title of " + animeId;
+        e.posterImageUrl = "https://example.com/" + animeId + ".jpg";
+        e.episodeNumber = episode;
+        e.positionSeconds = 300;
+        e.durationSeconds = 1440;
+        e.completed = false;
+        e.lastWatchedAt = lastWatchedAt;
+        return e;
+    }
+
+    /** Reads the current value of a LiveData (observers must be attached on the main thread). */
+    private static <T> T value(LiveData<T> liveData) throws InterruptedException {
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicReference<T> result = new AtomicReference<>();
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> liveData.observeForever(v -> {
+            result.set(v);
+            latch.countDown();
+        }));
+        assertTrue("LiveData never delivered a value", latch.await(5, TimeUnit.SECONDS));
+        return result.get();
+    }
+
+    private int rowCount() {
+        try (Cursor c = db.query("SELECT COUNT(*) FROM CachedHistoryEntry", null)) {
+            c.moveToFirst();
+            return c.getInt(0);
+        }
+    }
+
+    private static List<String> ids(List<CachedHistoryEntry> entries) {
+        List<String> out = new ArrayList<>();
+        for (CachedHistoryEntry e : entries) {
+            out.add(e.animeId);
+        }
+        return out;
+    }
+
+    @Test
+    public void upsertAllStoresEveryField() throws InterruptedException {
+        CachedHistoryEntry saved = entry("a1", 7, "2026-11-28T19:30:00Z");
+        saved.positionSeconds = 845;
+        saved.durationSeconds = 1420;
+        saved.completed = true;
+        dao.upsertAll(Arrays.asList(saved));
+
+        List<CachedHistoryEntry> all = value(dao.observeAll());
+        assertEquals(1, all.size());
+        CachedHistoryEntry back = all.get(0);
+        assertEquals("a1", back.animeId);
+        assertEquals("Title of a1", back.title);
+        assertEquals("https://example.com/a1.jpg", back.posterImageUrl);
+        assertEquals(7, back.episodeNumber);
+        assertEquals(845, back.positionSeconds);
+        assertEquals(1420, back.durationSeconds);
+        assertTrue(back.completed);
+        assertEquals("2026-11-28T19:30:00Z", back.lastWatchedAt);
+    }
+
+    @Test
+    public void watchingANewEpisodeUpdatesTheSameRow() throws InterruptedException {
+        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
+        dao.upsertAll(Arrays.asList(entry("a1", 2, "2026-11-02T10:00:00Z")));
+
+        assertEquals("one row per show", 1, rowCount());
+        assertEquals(2, value(dao.observeAll()).get(0).episodeNumber);
+    }
+
+    @Test
+    public void observeAllShowsMostRecentlyWatchedFirst() throws InterruptedException {
+        dao.upsertAll(Arrays.asList(
+                entry("old", 1, "2026-10-01T08:00:00Z"),
+                entry("never", 1, null),
+                entry("new", 1, "2026-11-30T21:15:00Z"),
+                entry("mid", 1, "2026-11-15T12:00:00Z")));
+
+        assertEquals("entries with no date go last",
+                Arrays.asList("new", "mid", "old", "never"), ids(value(dao.observeAll())));
+    }
+
+    @Test
+    public void replaceAllSwapsTheOldHistoryForTheNewOne() throws InterruptedException {
+        dao.upsertAll(Arrays.asList(
+                entry("old1", 1, "2026-11-01T10:00:00Z"),
+                entry("old2", 1, "2026-11-02T10:00:00Z")));
+
+        dao.replaceAll(Arrays.asList(entry("new1", 3, "2026-12-01T10:00:00Z")));
+
+        assertEquals(Arrays.asList("new1"), ids(value(dao.observeAll())));
+    }
+
+    @Test
+    public void replaceAllWithAnEmptyListClearsTheHistory() {
+        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
+
+        dao.replaceAll(new ArrayList<>());
+
+        assertEquals(0, rowCount());
+    }
+
+    @Test
+    public void replaceAllThatFailsHalfwayKeepsTheOldHistory() throws InterruptedException {
+        dao.upsertAll(Arrays.asList(
+                entry("old1", 1, "2026-11-02T10:00:00Z"),
+                entry("old2", 1, "2026-11-01T10:00:00Z")));
+
+        // The second entry breaks the NOT NULL rule on "title", so the insert fails after the clear.
+        CachedHistoryEntry broken = entry("bad", 1, "2026-12-01T10:00:00Z");
+        //noinspection ConstantConditions
+        broken.title = null;
+        try {
+            dao.replaceAll(Arrays.asList(entry("new1", 1, "2026-12-01T09:00:00Z"), broken));
+            fail("replaceAll should have thrown on the broken entry");
+        } catch (RuntimeException expected) {
+            // the transaction rolls back, so the clear is undone too
+        }
+
+        assertEquals("a failed refresh must not leave half-written history",
+                Arrays.asList("old1", "old2"), ids(value(dao.observeAll())));
+    }
+
+    @Test
+    public void clearAllEmptiesTheTable() {
+        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
+
+        dao.clearAll();
+
+        assertEquals(0, rowCount());
+    }
+}
