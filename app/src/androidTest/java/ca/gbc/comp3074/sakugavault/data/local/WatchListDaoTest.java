@@ -9,6 +9,7 @@ import android.content.Context;
 import android.database.Cursor;
 
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.room.Room;
 import androidx.test.core.app.ApplicationProvider;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -74,14 +75,24 @@ public class WatchListDaoTest {
         return m;
     }
 
-    /** Reads the current value of a LiveData (observers must be attached on the main thread). */
+    /**
+     * Reads the current value of a LiveData (observers must be attached on the main thread).
+     * The observer removes itself once it has the value. If we left it attached, Room would keep
+     * refreshing the LiveData in the background, and when @After closes the database in the middle
+     * of a refresh the whole test run crashes ("Exception while computing database live data").
+     */
     private static <T> T value(LiveData<T> liveData) throws InterruptedException {
         CountDownLatch latch = new CountDownLatch(1);
         AtomicReference<T> result = new AtomicReference<>();
-        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> liveData.observeForever(v -> {
-            result.set(v);
-            latch.countDown();
-        }));
+        Observer<T> observer = new Observer<T>() {
+            @Override
+            public void onChanged(T v) {
+                result.set(v);
+                latch.countDown();
+                liveData.removeObserver(this); // onChanged runs on the main thread, so this is too
+            }
+        };
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(() -> liveData.observeForever(observer));
         assertTrue("LiveData never delivered a value", latch.await(5, TimeUnit.SECONDS));
         return result.get();
     }
