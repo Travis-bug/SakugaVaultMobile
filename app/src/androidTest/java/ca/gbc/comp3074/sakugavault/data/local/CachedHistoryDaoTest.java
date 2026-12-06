@@ -50,8 +50,9 @@ public class CachedHistoryDaoTest {
         db.close();
     }
 
-    private static CachedHistoryEntry entry(String animeId, int episode, String lastWatchedAt) {
+    private static CachedHistoryEntry entry(String userId, String animeId, int episode, String lastWatchedAt) {
         CachedHistoryEntry e = new CachedHistoryEntry();
+        e.userId = userId;
         e.animeId = animeId;
         e.title = "Title of " + animeId;
         e.posterImageUrl = "https://example.com/" + animeId + ".jpg";
@@ -102,15 +103,16 @@ public class CachedHistoryDaoTest {
 
     @Test
     public void upsertAllStoresEveryField() throws InterruptedException {
-        CachedHistoryEntry saved = entry("a1", 7, "2026-11-28T19:30:00Z");
+        CachedHistoryEntry saved = entry("u1", "a1", 7, "2026-11-28T19:30:00Z");
         saved.positionSeconds = 845;
         saved.durationSeconds = 1420;
         saved.completed = true;
         dao.upsertAll(Arrays.asList(saved));
 
-        List<CachedHistoryEntry> all = value(dao.observeAll());
+        List<CachedHistoryEntry> all = value(dao.observeAll("u1"));
         assertEquals(1, all.size());
         CachedHistoryEntry back = all.get(0);
+        assertEquals("u1", back.userId);
         assertEquals("a1", back.animeId);
         assertEquals("Title of a1", back.title);
         assertEquals("https://example.com/a1.jpg", back.posterImageUrl);
@@ -123,41 +125,41 @@ public class CachedHistoryDaoTest {
 
     @Test
     public void watchingANewEpisodeUpdatesTheSameRow() throws InterruptedException {
-        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
-        dao.upsertAll(Arrays.asList(entry("a1", 2, "2026-11-02T10:00:00Z")));
+        dao.upsertAll(Arrays.asList(entry("u1", "a1", 1, "2026-11-01T10:00:00Z")));
+        dao.upsertAll(Arrays.asList(entry("u1", "a1", 2, "2026-11-02T10:00:00Z")));
 
         assertEquals("one row per show", 1, rowCount());
-        assertEquals(2, value(dao.observeAll()).get(0).episodeNumber);
+        assertEquals(2, value(dao.observeAll("u1")).get(0).episodeNumber);
     }
 
     @Test
     public void observeAllShowsMostRecentlyWatchedFirst() throws InterruptedException {
         dao.upsertAll(Arrays.asList(
-                entry("old", 1, "2026-10-01T08:00:00Z"),
-                entry("never", 1, null),
-                entry("new", 1, "2026-11-30T21:15:00Z"),
-                entry("mid", 1, "2026-11-15T12:00:00Z")));
+                entry("u1", "old", 1, "2026-10-01T08:00:00Z"),
+                entry("u1", "never", 1, null),
+                entry("u1", "new", 1, "2026-11-30T21:15:00Z"),
+                entry("u1", "mid", 1, "2026-11-15T12:00:00Z")));
 
         assertEquals("entries with no date go last",
-                Arrays.asList("new", "mid", "old", "never"), ids(value(dao.observeAll())));
+                Arrays.asList("new", "mid", "old", "never"), ids(value(dao.observeAll("u1"))));
     }
 
     @Test
     public void replaceAllSwapsTheOldHistoryForTheNewOne() throws InterruptedException {
         dao.upsertAll(Arrays.asList(
-                entry("old1", 1, "2026-11-01T10:00:00Z"),
-                entry("old2", 1, "2026-11-02T10:00:00Z")));
+                entry("u1", "old1", 1, "2026-11-01T10:00:00Z"),
+                entry("u1", "old2", 1, "2026-11-02T10:00:00Z")));
 
-        dao.replaceAll(Arrays.asList(entry("new1", 3, "2026-12-01T10:00:00Z")));
+        dao.replaceAll("u1", Arrays.asList(entry("u1", "new1", 3, "2026-12-01T10:00:00Z")));
 
-        assertEquals(Arrays.asList("new1"), ids(value(dao.observeAll())));
+        assertEquals(Arrays.asList("new1"), ids(value(dao.observeAll("u1"))));
     }
 
     @Test
     public void replaceAllWithAnEmptyListClearsTheHistory() {
-        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
+        dao.upsertAll(Arrays.asList(entry("u1", "a1", 1, "2026-11-01T10:00:00Z")));
 
-        dao.replaceAll(new ArrayList<>());
+        dao.replaceAll("u1", new ArrayList<>());
 
         assertEquals(0, rowCount());
     }
@@ -165,29 +167,48 @@ public class CachedHistoryDaoTest {
     @Test
     public void replaceAllThatFailsHalfwayKeepsTheOldHistory() throws InterruptedException {
         dao.upsertAll(Arrays.asList(
-                entry("old1", 1, "2026-11-02T10:00:00Z"),
-                entry("old2", 1, "2026-11-01T10:00:00Z")));
+                entry("u1", "old1", 1, "2026-11-02T10:00:00Z"),
+                entry("u1", "old2", 1, "2026-11-01T10:00:00Z")));
 
         // The second entry breaks the NOT NULL rule on "title", so the insert fails after the clear.
-        CachedHistoryEntry broken = entry("bad", 1, "2026-12-01T10:00:00Z");
+        CachedHistoryEntry broken = entry("u1", "bad", 1, "2026-12-01T10:00:00Z");
         //noinspection ConstantConditions
         broken.title = null;
         try {
-            dao.replaceAll(Arrays.asList(entry("new1", 1, "2026-12-01T09:00:00Z"), broken));
+            dao.replaceAll("u1", Arrays.asList(entry("u1", "new1", 1, "2026-12-01T09:00:00Z"), broken));
             fail("replaceAll should have thrown on the broken entry");
         } catch (RuntimeException expected) {
             // the transaction rolls back, so the clear is undone too
         }
 
         assertEquals("a failed refresh must not leave half-written history",
-                Arrays.asList("old1", "old2"), ids(value(dao.observeAll())));
+                Arrays.asList("old1", "old2"), ids(value(dao.observeAll("u1"))));
     }
 
     @Test
-    public void clearAllEmptiesTheTable() {
-        dao.upsertAll(Arrays.asList(entry("a1", 1, "2026-11-01T10:00:00Z")));
+    public void eachUserHasSeparateCachedHistory() throws InterruptedException {
+        dao.upsertAll(Arrays.asList(
+                entry("u1", "a1", 1, "2026-11-01T10:00:00Z"),
+                entry("u2", "b1", 2, "2026-11-02T10:00:00Z"),
+                entry("u2", "b2", 3, "2026-11-03T10:00:00Z")));
 
-        dao.clearAll();
+        dao.replaceAll("u1", Arrays.asList(entry("u1", "a2", 4, "2026-11-04T10:00:00Z")));
+
+        assertEquals(Arrays.asList("a2"), ids(value(dao.observeAll("u1"))));
+        assertEquals(Arrays.asList("b2", "b1"), ids(value(dao.observeAll("u2"))));
+
+        dao.clearAll("u1");
+        assertTrue(value(dao.observeAll("u1")).isEmpty());
+        assertEquals(Arrays.asList("b2", "b1"), ids(value(dao.observeAll("u2"))));
+    }
+
+    @Test
+    public void clearAllEmptiesTheUsersTable() {
+        dao.upsertAll(Arrays.asList(
+                entry("u1", "a1", 1, "2026-11-01T10:00:00Z"),
+                entry("u2", "b1", 1, "2026-11-02T10:00:00Z")));
+
+        dao.clearAllUsers();
 
         assertEquals(0, rowCount());
     }

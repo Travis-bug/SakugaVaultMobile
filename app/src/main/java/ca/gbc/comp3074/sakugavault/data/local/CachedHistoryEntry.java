@@ -4,16 +4,18 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.room.ColumnInfo;
 import androidx.room.Entity;
-import androidx.room.PrimaryKey;
 
 /**
  * Room table "CachedHistoryEntry": a saved copy of the watch history so Profile works offline.
- * The back end gives one entry per show (the latest episode watched), so anime_id is the key.
+ * Scoped to user_id so signing into a different account on the same phone keeps histories separate.
  */
-@Entity(tableName = "CachedHistoryEntry")
+@Entity(tableName = "CachedHistoryEntry", primaryKeys = {"user_id", "anime_id"})
 public class CachedHistoryEntry {
 
-    @PrimaryKey
+    @NonNull
+    @ColumnInfo(name = "user_id")
+    public String userId = "";
+
     @NonNull
     @ColumnInfo(name = "anime_id")
     public String animeId = "";

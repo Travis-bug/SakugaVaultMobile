@@ -151,11 +151,12 @@ public class SakugaVaultDatabaseMigrationTest {
         db.cachedHomeDao().replaceAll(Arrays.asList(item));
 
         CachedHistoryEntry entry = new CachedHistoryEntry();
+        entry.userId = "u1";
         entry.animeId = "a1";
         entry.title = "Frieren";
         entry.episodeNumber = 3;
         entry.lastWatchedAt = "2026-12-01T20:00:00Z";
-        db.cachedHistoryDao().replaceAll(Arrays.asList(entry));
+        db.cachedHistoryDao().replaceAll("u1", Arrays.asList(entry));
 
         assertEquals(1, rowCount("CachedHomeItem"));
         assertEquals(1, rowCount("CachedHistoryEntry"));

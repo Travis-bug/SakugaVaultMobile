@@ -4,6 +4,9 @@ import ca.gbc.comp3074.sakugavault.services.DeveloperLogger;
 
 import android.content.Context;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 import ca.gbc.comp3074.sakugavault.api.ApiCallback;
 import ca.gbc.comp3074.sakugavault.api.ApiClient;
 import ca.gbc.comp3074.sakugavault.api.ApiError;
@@ -13,11 +16,13 @@ import ca.gbc.comp3074.sakugavault.api.dto.CurrentUserDto;
 import ca.gbc.comp3074.sakugavault.api.dto.LoginRequestDto;
 import ca.gbc.comp3074.sakugavault.api.dto.RegisterRequestDto;
 import ca.gbc.comp3074.sakugavault.data.SessionStore;
+import ca.gbc.comp3074.sakugavault.data.local.SakugaVaultDatabase;
 
 public final class AuthService implements IAuthService {
 
     private final Context context;
     private final SakugaVaultApi api;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
 
     public AuthService(Context context) {
         this.context = context;
@@ -85,5 +90,11 @@ public final class AuthService implements IAuthService {
     public void clearLocalSession() {
         SessionStore.clear(context);
         ApiClient.clearCookies(context);
+        // the saved offline copies belong to the account that just signed out
+        io.execute(() -> {
+            SakugaVaultDatabase db = SakugaVaultDatabase.get(context);
+            db.cachedHistoryDao().clearAllUsers();
+            db.cachedHomeDao().clearAll();
+        });
     }
 }
