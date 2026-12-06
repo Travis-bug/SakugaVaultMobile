@@ -15,20 +15,24 @@ public abstract class CachedHistoryDao {
     @Upsert
     public abstract void upsertAll(List<CachedHistoryEntry> entries);
 
+    @Query("DELETE FROM CachedHistoryEntry WHERE user_id = :userId")
+    public abstract void clearAll(String userId);
+
     @Query("DELETE FROM CachedHistoryEntry")
-    public abstract void clearAll();
+    public abstract void clearAllUsers();
 
     /**
-     * Swaps the old saved history for a new one. It's one transaction, so if something fails
-     * halfway we keep the old history instead of ending up with half of the new one.
+     * Swaps the old saved history for a new one for this user. It's one transaction, so if
+     * something fails halfway we keep the old history instead of ending up with half of the new one.
      */
     @Transaction
-    public void replaceAll(List<CachedHistoryEntry> entries) {
-        clearAll();
+    public void replaceAll(String userId, List<CachedHistoryEntry> entries) {
+        clearAll(userId);
         upsertAll(entries);
     }
 
-    /** The saved history, most recently watched first. LiveData updates the screen when it changes. */
-    @Query("SELECT * FROM CachedHistoryEntry ORDER BY last_watched_at DESC")
-    public abstract LiveData<List<CachedHistoryEntry>> observeAll();
+    /** The saved history for one user, most recently watched first. LiveData updates the screen when it changes. */
+    @Query("SELECT * FROM CachedHistoryEntry WHERE user_id = :userId ORDER BY last_watched_at DESC")
+    public abstract LiveData<List<CachedHistoryEntry>> observeAll(String userId);
+
 }

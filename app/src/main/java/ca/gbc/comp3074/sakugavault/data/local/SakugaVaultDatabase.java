@@ -46,11 +46,11 @@ public abstract class SakugaVaultDatabase extends RoomDatabase {
 
     static final String CREATE_CACHED_HISTORY_ENTRY_SQL =
             "CREATE TABLE IF NOT EXISTS `CachedHistoryEntry` ("
-                    + "`anime_id` TEXT NOT NULL, `title` TEXT NOT NULL, `poster_image_url` TEXT, "
-                    + "`episode_number` INTEGER NOT NULL, `position_seconds` INTEGER NOT NULL, "
-                    + "`duration_seconds` INTEGER NOT NULL, `completed` INTEGER NOT NULL, "
-                    + "`last_watched_at` TEXT, "
-                    + "PRIMARY KEY(`anime_id`))";
+                    + "`user_id` TEXT NOT NULL, `anime_id` TEXT NOT NULL, `title` TEXT NOT NULL, "
+                    + "`poster_image_url` TEXT, `episode_number` INTEGER NOT NULL, "
+                    + "`position_seconds` INTEGER NOT NULL, `duration_seconds` INTEGER NOT NULL, "
+                    + "`completed` INTEGER NOT NULL, `last_watched_at` TEXT, "
+                    + "PRIMARY KEY(`user_id`, `anime_id`))";
 
     private static volatile SakugaVaultDatabase instance;
 
