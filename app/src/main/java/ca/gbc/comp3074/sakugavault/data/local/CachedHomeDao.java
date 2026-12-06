@@ -28,7 +28,8 @@ public abstract class CachedHomeDao {
         upsertAll(items);
     }
 
-    /** The saved feed: hero items first, then each genre row in order. LiveData updates the screen when it changes. */
-    @Query("SELECT * FROM CachedHomeItem ORDER BY is_hero DESC, genre_row ASC, position ASC")
+    /** The saved feed: hero items first, then each genre row in back-end order. LiveData updates the screen when it changes. */
+    @Query("SELECT * FROM CachedHomeItem ORDER BY is_hero DESC, row_index ASC, position ASC")
     public abstract LiveData<List<CachedHomeItem>> observeAll();
+
 }
