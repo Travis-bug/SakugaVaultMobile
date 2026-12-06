@@ -10,4 +10,6 @@ public class WatchHistoryEntryDto {
     public int durationSeconds;
     public boolean completed;
     public String lastWatchedAtUtc;
+    /** True when loaded from the Room offline cache rather than a live API call. */
+    public transient boolean fromCache;
 }

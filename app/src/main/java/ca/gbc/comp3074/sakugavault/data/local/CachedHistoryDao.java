@@ -35,4 +35,8 @@ public abstract class CachedHistoryDao {
     @Query("SELECT * FROM CachedHistoryEntry WHERE user_id = :userId ORDER BY last_watched_at DESC")
     public abstract LiveData<List<CachedHistoryEntry>> observeAll(String userId);
 
+    /** One-shot read of the saved history for one user for offline fallback off the main thread. */
+    @Query("SELECT * FROM CachedHistoryEntry WHERE user_id = :userId ORDER BY last_watched_at DESC")
+    public abstract List<CachedHistoryEntry> getAll(String userId);
+
 }
