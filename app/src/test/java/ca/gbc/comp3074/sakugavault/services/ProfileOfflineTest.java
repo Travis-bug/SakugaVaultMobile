@@ -260,6 +260,12 @@ public class ProfileOfflineTest {
             }
             return out;
         }
+
+        @Override
+        public int updateProgress(String userId, String animeId, int episodeNumber,
+                                  int positionSeconds, int durationSeconds, boolean completed) {
+            return 0;
+        }
     }
 
     private static final class FakeStatsStore implements OfflineProfileCache.Store {
