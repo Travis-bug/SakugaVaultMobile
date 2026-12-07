@@ -34,6 +34,10 @@ public class CachedHomeItem {
     @ColumnInfo(name = "is_hero")
     public boolean isHero;
 
+    /** Index of the genre row from the back end (0 for hero items). */
+    @ColumnInfo(name = "row_index")
+    public int rowIndex;
+
     /** Where it sits in its row (0 = first), so we can show them back in the same order. */
     @ColumnInfo(name = "position")
     public int position;

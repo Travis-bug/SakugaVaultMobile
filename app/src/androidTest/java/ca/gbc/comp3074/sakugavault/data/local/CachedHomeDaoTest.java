@@ -52,20 +52,26 @@ public class CachedHomeDaoTest {
     }
 
     private static CachedHomeItem hero(String animeId, int position) {
-        return item(animeId, "", true, position);
+        return item(animeId, "", true, 0, position);
     }
 
     private static CachedHomeItem rowItem(String genre, String animeId, int position) {
-        return item(animeId, genre, false, position);
+        return item(animeId, genre, false, 0, position);
     }
 
-    private static CachedHomeItem item(String animeId, String genre, boolean isHero, int position) {
+    private static CachedHomeItem rowItem(String genre, String animeId, int rowIndex, int position) {
+        return item(animeId, genre, false, rowIndex, position);
+    }
+
+    private static CachedHomeItem item(String animeId, String genre, boolean isHero,
+                                       int rowIndex, int position) {
         CachedHomeItem i = new CachedHomeItem();
         i.animeId = animeId;
         i.title = "Title of " + animeId;
         i.posterImageUrl = "https://example.com/" + animeId + ".jpg";
         i.genreRow = genre;
         i.isHero = isHero;
+        i.rowIndex = rowIndex;
         i.position = position;
         i.cachedAt = 1000;
         return i;
@@ -111,7 +117,7 @@ public class CachedHomeDaoTest {
 
     @Test
     public void upsertAllStoresEveryField() throws InterruptedException {
-        CachedHomeItem saved = rowItem("Action", "a1", 3);
+        CachedHomeItem saved = rowItem("Action", "a1", 2, 3);
         saved.cachedAt = 123456789L;
         dao.upsertAll(Arrays.asList(saved));
 
@@ -123,6 +129,7 @@ public class CachedHomeDaoTest {
         assertEquals("https://example.com/a1.jpg", back.posterImageUrl);
         assertEquals("Action", back.genreRow);
         assertFalse(back.isHero);
+        assertEquals(2, back.rowIndex);
         assertEquals(3, back.position);
         assertEquals(123456789L, back.cachedAt);
     }
@@ -151,17 +158,17 @@ public class CachedHomeDaoTest {
     }
 
     @Test
-    public void observeAllShowsHeroFirstThenEachRowByPosition() throws InterruptedException {
+    public void observeAllShowsHeroFirstThenEachRowByRowIndexAndPosition() throws InterruptedException {
         dao.upsertAll(Arrays.asList(
-                rowItem("Drama", "d1", 1),
-                rowItem("Action", "x2", 1),
+                rowItem("Action", "x2", 1, 1),
+                rowItem("Romance", "r1", 0, 1),
                 hero("h2", 1),
-                rowItem("Drama", "d0", 0),
+                rowItem("Romance", "r0", 0, 0),
                 hero("h1", 0),
-                rowItem("Action", "x1", 0)));
+                rowItem("Action", "x1", 1, 0)));
 
         assertEquals(
-                Arrays.asList("hero:h1", "hero:h2", "Action:x1", "Action:x2", "Drama:d0", "Drama:d1"),
+                Arrays.asList("hero:h1", "hero:h2", "Romance:r0", "Romance:r1", "Action:x1", "Action:x2"),
                 labels(value(dao.observeAll())));
     }
 
