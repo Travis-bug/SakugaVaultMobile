@@ -186,4 +186,6 @@ None of these need the back end, and no app code was changed for them. `WatchLis
 - **Screens that need back-end data (Espresso).** The 8 Espresso tests above run without the
   back end. Screens that only work with live data (Home posters, Search results, a real sign-in,
   posting comments) are still checked by hand, and so are the tablet layouts.
-- **Offline mode (FR-10)** is not built yet, so there is nothing to test.
+- **Offline mode (FR-10) gaps:**
+  - The `"Showing saved copy — not connected"` banners in `HomeFragment` and `ProfileFragment` have no UI tests yet.
+  - Progress saved while offline only updates shows already in `CachedHistoryEntry` and does not bump `last_watched_at`, so a show first watched offline will not appear in offline Profile and the ordering stays as last synced until reconnecting.

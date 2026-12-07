@@ -9,4 +9,6 @@ public class ProfileSummaryDto {
     public int completedEntriesCount;
     public int commentsCount;
     public List<WatchHistoryEntryDto> recentHistory;
+    /** True when loaded from the local offline cache rather than a live API call. */
+    public transient boolean fromCache;
 }

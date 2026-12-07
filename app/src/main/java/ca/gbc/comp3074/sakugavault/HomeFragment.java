@@ -14,6 +14,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
@@ -70,6 +71,9 @@ public class HomeFragment extends Fragment {
     private LinearLayout railsContainer;
     private int heroPosition = 0;
     private boolean firstResume = true;
+    private boolean catalogFromCache = false;
+    private boolean historyFromCache = false;
+    private boolean emptyCatalog = false;
 
     private final Runnable autoAdvance = new Runnable() {
         @Override
@@ -178,12 +182,15 @@ public class HomeFragment extends Fragment {
                 if (Ui.handleSessionExpired(getActivity(), error)) {
                     return;
                 }
+                catalogFromCache = false;
+                emptyCatalog = false;
                 showStatus(error.message + "\nPull down to try again.");
             }
         });
     }
 
     private void showCatalog(HomeCatalogDto home) {
+        catalogFromCache = home != null && home.fromCache;
         heroItems.clear();
         if (home != null && home.heroItems != null) {
             for (CatalogHeroDto dto : home.heroItems) {
@@ -223,10 +230,11 @@ public class HomeFragment extends Fragment {
             }
         }
 
-        if (heroItems.isEmpty() && rails == 0) {
+        emptyCatalog = heroItems.isEmpty() && rails == 0;
+        if (emptyCatalog) {
             showStatus("The catalog is empty right now. The anime source sites may be down.\nPull down to try again.");
         } else {
-            status.setVisibility(View.GONE);
+            updateOfflineBanner();
         }
     }
 
@@ -237,22 +245,31 @@ public class HomeFragment extends Fragment {
                 if (!alive()) {
                     return;
                 }
+                historyFromCache = entries != null && !entries.isEmpty() && entries.get(0).fromCache;
                 List<WatchHistoryEntryDto> inProgress = new ArrayList<>();
-                for (WatchHistoryEntryDto entry : entries) {
-                    if (!entry.completed) {
-                        inProgress.add(entry);
+                if (entries != null) {
+                    for (WatchHistoryEntryDto entry : entries) {
+                        if (!entry.completed) {
+                            inProgress.add(entry);
+                        }
                     }
                 }
                 continueAdapter.submit(inProgress);
                 int visibility = inProgress.isEmpty() ? View.GONE : View.VISIBLE;
                 continueHeader.setVisibility(visibility);
                 continueList.setVisibility(visibility);
+                if (!emptyCatalog && (!heroItems.isEmpty() || railsContainer.getChildCount() > 0)) {
+                    updateOfflineBanner();
+                }
             }
 
             @Override
             public void onError(ApiError error) {
                 if (alive()) {
-                    Ui.handleSessionExpired(getActivity(), error);
+                    if (Ui.handleSessionExpired(getActivity(), error)) {
+                        return;
+                    }
+                    historyFromCache = false;
                 }
             }
         });
@@ -291,8 +308,29 @@ public class HomeFragment extends Fragment {
     }
 
     private void showStatus(String message) {
+        status.setBackground(null);
+        status.setTextColor(ContextCompat.getColor(requireContext(), R.color.sv_muted));
+        LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) status.getLayoutParams();
+        params.setMargins(0, 0, 0, 0);
+        status.setLayoutParams(params);
         status.setText(message);
         status.setVisibility(View.VISIBLE);
+    }
+
+    private void updateOfflineBanner() {
+        if (catalogFromCache || historyFromCache) {
+            status.setBackgroundResource(R.drawable.bg_offline_banner);
+            status.setTextColor(ContextCompat.getColor(requireContext(), R.color.sv_accent_soft));
+            LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) status.getLayoutParams();
+            int side = Ui.dp(requireContext(), 16);
+            int bottom = Ui.dp(requireContext(), 10);
+            params.setMargins(side, 0, side, bottom);
+            status.setLayoutParams(params);
+            status.setText(R.string.offline_cached_banner);
+            status.setVisibility(View.VISIBLE);
+        } else {
+            status.setVisibility(View.GONE);
+        }
     }
 
     private void buildDots() {

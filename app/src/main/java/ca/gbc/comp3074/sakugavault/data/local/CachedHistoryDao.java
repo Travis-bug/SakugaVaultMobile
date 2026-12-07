@@ -35,4 +35,14 @@ public abstract class CachedHistoryDao {
     @Query("SELECT * FROM CachedHistoryEntry WHERE user_id = :userId ORDER BY last_watched_at DESC")
     public abstract LiveData<List<CachedHistoryEntry>> observeAll(String userId);
 
+    /** One-shot read of the saved history for one user for offline fallback off the main thread. */
+    @Query("SELECT * FROM CachedHistoryEntry WHERE user_id = :userId ORDER BY last_watched_at DESC")
+    public abstract List<CachedHistoryEntry> getAll(String userId);
+
+    /** Updates an already-cached show's episode and position when progress is saved offline. */
+    @Query("UPDATE CachedHistoryEntry SET episode_number = :episodeNumber, "
+            + "position_seconds = :positionSeconds, duration_seconds = :durationSeconds, "
+            + "completed = :completed WHERE user_id = :userId AND anime_id = :animeId")
+    public abstract int updateProgress(String userId, String animeId, int episodeNumber,
+                                       int positionSeconds, int durationSeconds, boolean completed);
 }

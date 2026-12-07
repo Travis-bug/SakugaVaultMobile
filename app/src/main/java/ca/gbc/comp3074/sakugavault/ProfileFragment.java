@@ -39,6 +39,7 @@ public class ProfileFragment extends Fragment {
     private IProfileService profile;
     private IWatchListService watchList;
     private ContinueAdapter historyAdapter;
+    private TextView offlineBanner;
     private TextView statInProgress;
     private TextView statCompleted;
     private TextView statComments;
@@ -60,6 +61,7 @@ public class ProfileFragment extends Fragment {
         showUser(view, SessionStore.displayName(requireContext()),
                 SessionStore.userName(requireContext()), SessionStore.email(requireContext()));
 
+        offlineBanner = view.findViewById(R.id.tvProfileOfflineBanner);
         statInProgress = view.findViewById(R.id.statInProgress);
         statCompleted = view.findViewById(R.id.statCompleted);
         statComments = view.findViewById(R.id.statComments);
@@ -101,6 +103,7 @@ public class ProfileFragment extends Fragment {
                 if (!isAdded() || getView() == null || summary == null) {
                     return;
                 }
+                offlineBanner.setVisibility(summary.fromCache ? View.VISIBLE : View.GONE);
                 statInProgress.setText(String.valueOf(summary.continueWatchingCount));
                 statCompleted.setText(String.valueOf(summary.completedEntriesCount));
                 statComments.setText(String.valueOf(summary.commentsCount));
@@ -113,6 +116,10 @@ public class ProfileFragment extends Fragment {
             @Override
             public void onError(ApiError error) {
                 if (!isAdded() || getView() == null || Ui.handleSessionExpired(getActivity(), error)) {
+                    return;
+                }
+                if (error != null && error.isNetworkError()) {
+                    offlineBanner.setVisibility(View.VISIBLE);
                     return;
                 }
                 Toast.makeText(requireContext(), "Couldn't load your profile. " + error.message,
