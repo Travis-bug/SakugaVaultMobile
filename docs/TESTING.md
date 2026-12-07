@@ -135,6 +135,47 @@ against the real API. They run in name order; a throwaway account is registered 
 | `t10_aBadAccessTokenIsRefreshedAutomatically` | With the stored access token replaced by garbage, `GET /api/profile/me` still succeeds (401 → refresh with the `SakugaVault.Refresh` cookie → retry) and the stored token is replaced | ✅ as expected |
 | `t11_logoutForgetsTheSession` | `logout()` clears the session and the cookies; `GET /api/profile/me` then fails with 401 | ✅ as expected |
 
+### Screen (Espresso) tests (`app/src/androidTest/.../ui`)
+
+**Run on:** 2026-12-05, branch `tests/espresso-ui`, emulator `Pixel_7` (Android 17), Espresso 3.7.0,
+**with the back end off**. All 4 classes were run together twice; 8 tests, 8 passed both times.
+
+```bash
+./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=ca.gbc.comp3074.sakugavault.ui
+```
+
+None of these need the back end, and no app code was changed for them. `WatchListScreenTest` and
+`DemoVideosSwitchTest` swap a private `AppServices` / `SakugaVaultDatabase` field with reflection
+(an in-memory database, or a fake title page service) and put the old one back afterwards.
+
+### `ui/LoginValidationTest` — Sign In form checks before anything is sent
+
+| Test | Expected | Actual |
+|---|---|---|
+| `shortPasswordShowsAFieldErrorAndDoesNotCallTheApi` | Username "zuheb" + 7-character password → password field shows "Password must be at least 8 characters", username field has no error, "Couldn't sign in. Check your username and password." shows; spinner stays hidden and Sign In stays enabled (no API call) | ✅ as expected |
+| `emptyUsernameShowsItsOwnError` | Empty username + valid password → username field shows "Enter your username or email", password field has no error, no API call | ✅ as expected |
+
+### `ui/TabNavigationTest` — bottom bar (Home, Search, Profile)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `bottomBarGoesHomeThenSearchThenProfile` | Home is selected on launch; tapping Search selects it and shows the search box; tapping Profile selects it and shows "Guest" (signed out) | ✅ as expected |
+| `selectedTabSurvivesRotation` | With Search selected, turning the screen to landscape rebuilds the activity, Search is still selected and the search box still shows (not reset to Home) | ✅ as expected |
+
+### `ui/WatchListScreenTest` — My Watchlist screen on an in-memory Room database
+
+| Test | Expected | Actual |
+|---|---|---|
+| `seededRowsShowNewestFirst` | 3 shows saved out of order → header "My Watchlist (3)", rows Newest, Middle, Older | ✅ as expected |
+| `removeDeletesOnlyThatRow` | Remove on "Middle Show" opens the confirm dialog with its name; confirming → header "My Watchlist (2)", rows Newest, Older, and only that row is gone from the database | ✅ as expected |
+
+### `ui/DemoVideosSwitchTest` — the Demo videos switch on the title page (`PlaybackPrefs`)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `turningDemoVideosOffIsRememberedAfterARestart` | Switch is on by default; tapping it turns it off and `useDemoVideos()` is false; after closing and reopening the page it is still off | ✅ as expected |
+| `turningDemoVideosBackOnIsRememberedToo` | Starting from off, tapping it turns it on and `useDemoVideos()` is true; after closing and reopening the page it is still on | ✅ as expected |
+
 ---
 
 ## What is not covered yet
@@ -142,8 +183,9 @@ against the real API. They run in name order; a throwaway account is registered 
 - **The video player with a live stream.** No scraper currently returns a stream, so the
   `resolve-playback → stream proxy → ExoPlayer` path can only be checked by hand with demo
   videos (done on the emulator on 2026-11-10, see `HANDOFF.md`), not asserted in a test.
-- **Screen (Espresso) tests.** The screens are exercised manually; there are no UI tests yet.
-  They are planned for the Dec 4 milestone together with tablet checks.
+- **Screens that need back-end data (Espresso).** The 8 Espresso tests above run without the
+  back end. Screens that only work with live data (Home posters, Search results, a real sign-in,
+  posting comments) are still checked by hand, and so are the tablet layouts.
 - **Offline mode (FR-10) gaps:**
   - The `"Showing saved copy — not connected"` banners in `HomeFragment` and `ProfileFragment` have no UI tests yet.
   - Progress saved while offline only updates shows already in `CachedHistoryEntry` and does not bump `last_watched_at`, so a show first watched offline will not appear in offline Profile and the ordering stays as last synced until reconnecting.
