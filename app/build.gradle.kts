@@ -54,6 +54,9 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     annotationProcessor(libs.androidx.room.compiler)
 
+    // WorkManager: retries offline watch-progress saves once the connection returns
+    implementation(libs.androidx.work.runtime)
+
     // Retrofit + OkHttp: calls to the SakugaVault API
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.converter.gson)
