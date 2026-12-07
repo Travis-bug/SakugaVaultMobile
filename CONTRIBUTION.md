@@ -188,14 +188,70 @@ Be upfront about the two known limitations rather than hoping they go unnoticed:
 
 ## How we work
 
-- **Branch per task**, named after it: `feat/offline-cache`, `tests/espresso-ui`,
-  `feat/tablet-layouts`.
-- **Pull request into `main`**, reviewed by the other person before merging. This is how
-  PR #4 was handled on the back-end repo.
-- **Commit style:** a type prefix from {`feat`, `docs`, `bugs`, `refactor`, `tests`, `chore`},
-  combined with `/` when two apply — `tests/docs: add Espresso tests and record them`.
-- **Do not commit** `local.properties`, `test-account.local.properties`, the release keystore,
-  or anything holding a password.
+### Branches
+
+```
+Dev branches (permanent, one per member, must compile and pass tests):
+  main        ← never commit/push directly; only via PR from a dev branch
+  travis-dev  ← Travis
+  zuheb-dev   ← Zuheb
+
+Temporary branches (the only place messy work is allowed), made from your own dev branch.
+Prefix = your short name: travis, zuheb
+  Feature:  <name>/feature-<featureName>
+            e.g. travis/feature-offlineHome, zuheb/feature-tabletLayouts
+  Bugfix:   <name>/bugfix-<featureName>-<shortBugDescription>
+            e.g. zuheb/bugfix-offlineCache-historyNotPerUser, travis/bugfix-player-fullscreenRotate
+(Why the dev branches end in -dev: Git can't have branch "travis" and "travis/..." at once.)
+
+Flow: TEMPORARY BRANCH → PR into DEV BRANCH (the other member reviews) → PR into MAIN
+```
+
+Branches made before this convention (`feat/offline-cache`, `feat/tablet-layouts`,
+`tests/espresso-ui`) keep their names until they are merged.
+
+### Commits
+
+Chronological, one logical chunk per commit. Never squash unrelated work.
+
+```
+Format:
+  <tag>: <short description>
+
+  <body>
+
+Tags:
+  feat      new feature or component
+  bugs      fixing bugs and errors
+  test      writing and running tests
+  refactor  improving code without changing behaviour
+  docs      README, CONTRIBUTION, test reports, comments
+  chore     everything else: build files, config, clean-up
+
+Combining: join with "/", dominating change first. Tie-break order:
+  feat → bugs → test → refactor → docs → chore
+  e.g. feat/test/docs:  feat/docs:  bugs/test:  test/docs:  feat/chore:  refactor/docs:
+Combine when chunks only make sense together; split when each stands alone.
+
+Body: bullet groups per tag, same order as the title, blank line between groups.
+  feat/test/docs: show the saved Home feed when there is no connection
+
+  * CatalogService saves each Home feed to Room and reads it back on a network error
+  * genre rows keep the back end's order (row_index)
+
+  * unit tests for the save and the fallback, with a fake API and DAO
+
+  * docs/TESTING.md lists each test, expected and actual result
+```
+
+**Tests:** report in `docs/TESTING.md` (what it checks, how it was run, expected, actual,
+pass/fail). Never change code just to make a test pass; log the failure in `logs.md` for review.
+
+**Other:**
+- Commit small and often, under your own GitHub account.
+- Never commit `build/`, `.gradle/`, `.idea/`, `out/`, `*.iml`, `local.properties`,
+  `test-account.local.properties`, the release keystore, or anything holding a password.
+- No AI co-author or credit trailers. Don't commit or push without Travis's OK.
 - Run `./gradlew :app:lintDebug :app:testDebugUnitTest` before opening a PR. Both are clean
   right now; keep them that way.
 
