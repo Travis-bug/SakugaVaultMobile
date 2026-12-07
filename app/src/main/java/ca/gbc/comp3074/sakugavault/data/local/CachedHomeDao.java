@@ -32,4 +32,7 @@ public abstract class CachedHomeDao {
     @Query("SELECT * FROM CachedHomeItem ORDER BY is_hero DESC, row_index ASC, position ASC")
     public abstract LiveData<List<CachedHomeItem>> observeAll();
 
+    /** One-shot read of the saved feed for offline fallback off the main thread. */
+    @Query("SELECT * FROM CachedHomeItem ORDER BY is_hero DESC, row_index ASC, position ASC")
+    public abstract List<CachedHomeItem> getAll();
 }

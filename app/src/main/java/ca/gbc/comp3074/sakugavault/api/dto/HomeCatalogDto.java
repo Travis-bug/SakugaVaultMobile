@@ -6,4 +6,6 @@ import java.util.List;
 public class HomeCatalogDto {
     public List<CatalogHeroDto> heroItems;
     public List<GenreRailDto> genreRows;
+    /** True when loaded from the Room offline cache rather than a live API call. */
+    public transient boolean fromCache;
 }
