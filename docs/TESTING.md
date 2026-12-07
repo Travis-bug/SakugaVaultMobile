@@ -1,12 +1,12 @@
 # SakugaVault Mobile: test report
 
-**Run on:** 2026-11-11, 11:38 EST
-**Code under test:** branch `functional-prototype` (functional prototype + real video player)
+**Run on:** 2026-12-07
+**Code under test:** `main` at `47c5dff` (final implementation: offline mode, tablet layouts, Espresso tests)
 **Where:** unit tests on the development Mac (JVM); integration tests on the Android Emulator
 `Medium_Phone_API_37.0` (Android 17) against the SakugaVault back end running in Docker
 on the same computer (`http://10.0.2.2:8080/`).
 
-**Result: 40 tests, 40 passed, 0 failed, 0 skipped.**
+**Result: 86 tests, 86 passed, 0 failed, 0 skipped.** `lintDebug`: 0 errors.
 
 | Suite | Kind | Tests | Passed | Failed |
 |---|---|---|---|---|
@@ -15,12 +15,28 @@ on the same computer (`http://10.0.2.2:8080/`).
 | `UiTimeAgoTest` | unit | 4 | 4 | 0 |
 | `ApiClientTest` | unit | 3 | 3 | 0 |
 | `DtoJsonTest` | unit | 4 | 4 | 0 |
+| `CatalogServiceOfflineTest` | unit | 6 | 6 | 0 |
+| `ProfileOfflineTest` | unit | 5 | 5 | 0 |
+| `ProgressRetryTest` | unit | 7 | 7 | 0 |
 | `WatchListDaoTest` | integration (Room on the emulator) | 5 | 5 | 0 |
+| `CachedHomeDaoTest` | integration (Room on the emulator) | 8 | 8 | 0 |
+| `CachedHistoryDaoTest` | integration (Room on the emulator) | 8 | 8 | 0 |
+| `SakugaVaultDatabaseMigrationTest` | integration (Room on the emulator) | 4 | 4 | 0 |
 | `BackEndIntegrationTest` | integration (emulator ↔ live back end) | 11 | 11 | 0 |
+| `LoginValidationTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
+| `TabNavigationTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
+| `WatchListScreenTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
+| `DemoVideosSwitchTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
 
-No app code was changed to make a test pass. The tests were written against the code as it is;
-the only non-test change is one new test dependency (`androidx.test:rules`, for granting the
-Android 17 local-network permission inside the test).
+Totals: 42 unit tests, 25 Room tests, 11 back-end tests, 8 screen tests.
+
+No app code was changed to make a test pass, and no test was changed to make it pass.
+
+**One failure on the way, caused by the environment:** in the first full run (all packages
+together, back end running) both `TabNavigationTest` tests failed. The test signs out on purpose
+and expects the back end to be off; with it on, Home gets a 401 and the app correctly sends the user
+to sign in, which closes the screen under test. Rerunning the `ui` package with the back end
+stopped passed 8/8. Details are in `logs.md` (entry 14).
 
 ---
 
@@ -30,7 +46,8 @@ Android 17 local-network permission inside the test).
 # Unit tests (no emulator needed)
 ./gradlew :app:testDebugUnitTest
 
-# Integration tests: start the back end and an emulator first
+# Integration tests: start the back end and an emulator first.
+# Run the Room and back-end tests with the back end on, and the Espresso (ui) package with it off.
 cd "/Users/traviseweka/Documents/Personal Project/SakugaVault" && docker compose up -d --no-build
 ./gradlew :app:connectedDebugAndroidTest
 ```
@@ -98,6 +115,41 @@ Notes for the integration tests:
 | `watchPageIgnoresUnknownFields` | A field the app doesn't know (`somethingNew`) is skipped, not an error | ✅ as expected |
 | `requestBodiesUseTheBackEndsFieldNames` | `LoginRequestDto` serialises to `{"identifier":…,"password":…}`; the progress body has `animeId`, `episodeNumber`, `positionSeconds`, `durationSeconds`, `completed` | ✅ as expected |
 
+### `services/CatalogServiceOfflineTest` — the saved Home feed (offline mode)
+
+Uses a fake API and an in-memory fake of `CachedHomeDao`, so it runs on the JVM.
+
+| Test | Expected | Actual |
+|---|---|---|
+| `catalogGetHome_successWritesCacheAndClearsFromCacheFlag` | A successful `getHome` saves the hero items and every genre row to the cache, and the delivered feed has `fromCache` false | ✅ as expected |
+| `catalogGetHome_heroFallsBackToPosterWhenBackdropMissing` | A hero item with no backdrop is saved with its poster image instead, so the offline hero still has a picture | ✅ as expected |
+| `catalogGetHome_cacheWriteFailureStillDeliversSuccess` | When the cache write throws, `onSuccess` still gets the live feed | ✅ as expected |
+| `catalogGetHome_networkErrorFallsBackToCacheWithFromCacheTrue` | On a network error, the saved feed is delivered with `fromCache` true, and the genre rows come back in the back end's order (`row_index`), not alphabetically | ✅ as expected |
+| `catalogGetHome_networkErrorWithEmptyCacheReportsError` | On a network error with nothing saved, `onError` gets the network error | ✅ as expected |
+| `catalogGetHome_httpErrorDoesNotFallBackToCache` | An HTTP error (the server answered) goes to `onError` and does not show the saved copy | ✅ as expected |
+
+### `services/ProfileOfflineTest` — saved watch history and profile stats (offline mode)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `historyGetMyHistory_successWritesCacheAndNetworkErrorFallsBackWithLimit` | A successful `getMyHistory` saves the history for the signed-in user; on a later network error the saved history comes back, cut to the requested limit, with `fromCache` true, and another user's saved history is never returned | ✅ as expected |
+| `historyGetMyHistory_cacheWriteFailureStillDeliversSuccess` | When the cache write throws, `onSuccess` still gets the live history | ✅ as expected |
+| `profileGetMyProfile_successCachesStatsAndNetworkErrorFallsBack` | A successful `getMyProfile` saves the stats; on a network error the saved stats come back with `fromCache` true | ✅ as expected |
+| `profileGetMyProfile_cacheWriteFailureStillDeliversSuccess` | When saving the stats throws, `onSuccess` still gets the live profile | ✅ as expected |
+| `profileGetMyProfile_networkErrorWithNoCacheReportsError` | On a network error with nothing saved, `onError` gets the network error | ✅ as expected |
+
+### `services/ProgressRetryTest` — queuing unsent watch progress (WorkManager)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `historySaveProgress_networkErrorUpdatesLocalCacheAndQueuesWork` | A progress save that fails with a network error updates the saved history row and queues one retry for that user, show and episode | ✅ as expected |
+| `historySaveProgress_httpErrorDoesNotQueueWork` | A save the server rejects (HTTP error) is not queued | ✅ as expected |
+| `historySaveProgressAndFlush_networkErrorQueuesWorkAndReleasesWaiters` | A save-and-flush that fails with a network error queues the retry, and anything waiting on the flush is released instead of hanging | ✅ as expected |
+| `historySaveProgressAndFlush_whenWorkerRetriesDoesNotRequeue` | When the retry worker itself makes the save and it fails again, it does not queue a second copy (WorkManager's back-off handles the retry) | ✅ as expected |
+| `workerPreconditions_sameUserSignedInProceeds` | The worker sends the progress when the user who recorded it is still signed in | ✅ as expected |
+| `workerPreconditions_differentUserSignedInDropsWork` | The worker drops the progress when a different user is signed in, so it never lands on the wrong account | ✅ as expected |
+| `workerPreconditions_signedOutRetriesLater` | The worker waits and retries later when nobody is signed in (an expired session keeps the queued progress) | ✅ as expected |
+
 ---
 
 ## Integration tests (`app/src/androidTest`)
@@ -113,6 +165,41 @@ Runs on a real SQLite database on the emulator, created in memory for each test.
 | `observeAllReturnsNewestFirst` | Three saves with different `added_at` come back newest first via LiveData | ✅ as expected |
 | `deleteRemovesTheMetadataRowToo` | `delete()` returns 1, the Title row is gone and its Metadata row is gone too (ON DELETE CASCADE); a second delete returns 0 | ✅ as expected |
 | `eachUserHasTheirOwnList` | u1 sees 1 show, u2 sees 2; `observeIds` lists u2's ids; deleting for u2 leaves u1's row alone | ✅ as expected |
+
+### `data/local/CachedHomeDaoTest` — the saved Home feed (table `CachedHomeItem`)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `upsertAllStoresEveryField` | Every column (id, title, images, hero flag, genre row, row index, position, cached at) reads back as saved | ✅ as expected |
+| `upsertingTheSameItemAgainUpdatesInsteadOfDuplicating` | Saving the same (hero, row, anime) again leaves one row with the newer values | ✅ as expected |
+| `theSameShowCanBeInTheHeroAndInSeveralRows` | One show saved in the hero and in two genre rows is stored three times, once per place | ✅ as expected |
+| `observeAllShowsHeroFirstThenEachRowByRowIndexAndPosition` | LiveData returns hero items first, then each genre row in `row_index` order, each row in `position` order | ✅ as expected |
+| `replaceAllSwapsTheOldFeedForTheNewOne` | After `replaceAll`, only the new feed is in the table | ✅ as expected |
+| `replaceAllWithAnEmptyListClearsTheFeed` | `replaceAll` with an empty list leaves the table empty | ✅ as expected |
+| `replaceAllThatFailsHalfwayKeepsTheOldFeed` | A `replaceAll` that throws partway is rolled back, so the old feed is still complete | ✅ as expected |
+| `clearAllEmptiesTheTable` | `clearAll` removes every row | ✅ as expected |
+
+### `data/local/CachedHistoryDaoTest` — saved watch history (table `CachedHistoryEntry`)
+
+| Test | Expected | Actual |
+|---|---|---|
+| `upsertAllStoresEveryField` | Every column (user, show, title, poster, episode, position, duration, completed, last watched) reads back as saved | ✅ as expected |
+| `watchingANewEpisodeUpdatesTheSameRow` | Saving a newer episode of the same show for the same user updates its one row | ✅ as expected |
+| `observeAllShowsMostRecentlyWatchedFirst` | LiveData returns the user's history newest first | ✅ as expected |
+| `replaceAllSwapsTheOldHistoryForTheNewOne` | After `replaceAll`, only the new history is stored for that user | ✅ as expected |
+| `replaceAllWithAnEmptyListClearsTheHistory` | `replaceAll` with an empty list clears that user's history | ✅ as expected |
+| `replaceAllThatFailsHalfwayKeepsTheOldHistory` | A `replaceAll` that throws partway is rolled back, so the old history is still complete | ✅ as expected |
+| `eachUserHasSeparateCachedHistory` | Two users' histories are stored apart; reading or replacing one never touches the other | ✅ as expected |
+| `clearAllEmptiesTheUsersTable` | `clearAllUsers` (used on sign-out) removes every user's saved history | ✅ as expected |
+
+### `data/local/SakugaVaultDatabaseMigrationTest` — upgrading the database from version 1 to 2
+
+| Test | Expected | Actual |
+|---|---|---|
+| `upgradingFromVersion1KeepsTheWatchlist` | A version 1 database with watchlist rows, upgraded with `MIGRATION_1_2`, still has every Title and Metadata row | ✅ as expected |
+| `afterTheUpgradeTheNewCacheTablesWork` | After the upgrade, `CachedHomeItem` and `CachedHistoryEntry` exist with the same schema Room expects, and saving and reading rows works | ✅ as expected |
+| `afterTheUpgradeDeletingAShowStillDeletesItsMetadata` | After the upgrade, deleting a watchlist Title still deletes its Metadata row (the foreign key survived) | ✅ as expected |
+| `withoutTheMigrationRoomRefusesToOpenInsteadOfWipingTheWatchlist` | Opening a version 1 database without the migration fails instead of silently deleting the watchlist (no destructive fallback) | ✅ as expected |
 
 ### `api/BackEndIntegrationTest` — emulator ↔ the live back end, through the app's service layer
 
@@ -137,8 +224,8 @@ against the real API. They run in name order; a throwaway account is registered 
 
 ### Screen (Espresso) tests (`app/src/androidTest/.../ui`)
 
-**Run on:** 2026-12-05, branch `tests/espresso-ui`, emulator `Pixel_7` (Android 17), Espresso 3.7.0,
-**with the back end off**. All 4 classes were run together twice; 8 tests, 8 passed both times.
+**Run on:** 2026-12-07, `main` at `47c5dff`, emulator `Medium_Phone_API_37.0` (Android 17), Espresso 3.7.0,
+**with the back end off**: 8 tests, 8 passed. (First added on 2026-12-05 on branch `tests/espresso-ui`.)
 
 ```bash
 ./gradlew :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.package=ca.gbc.comp3074.sakugavault.ui
@@ -186,6 +273,8 @@ None of these need the back end, and no app code was changed for them. `WatchLis
 - **Screens that need back-end data (Espresso).** The 8 Espresso tests above run without the
   back end. Screens that only work with live data (Home posters, Search results, a real sign-in,
   posting comments) are still checked by hand, and so are the tablet layouts.
+- **`TabNavigationTest` needs the back end off.** It signs out on purpose, so with the back end
+  on, the 401 sends the app to the sign-in screen. Run the `ui` package on its own.
 - **Offline mode (FR-10) gaps:**
   - The `"Showing saved copy — not connected"` banners in `HomeFragment` and `ProfileFragment` have no UI tests yet.
   - Progress saved while offline only updates shows already in `CachedHistoryEntry` and does not bump `last_watched_at`, so a show first watched offline will not appear in offline Profile and the ordering stays as last synced until reconnecting.
