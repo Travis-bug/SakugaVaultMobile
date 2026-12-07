@@ -144,4 +144,6 @@ against the real API. They run in name order; a throwaway account is registered 
   videos (done on the emulator on 2026-11-10, see `HANDOFF.md`), not asserted in a test.
 - **Screen (Espresso) tests.** The screens are exercised manually; there are no UI tests yet.
   They are planned for the Dec 4 milestone together with tablet checks.
-- **Offline mode (FR-10)** is not built yet, so there is nothing to test.
+- **Offline mode (FR-10) gaps:**
+  - The `"Showing saved copy — not connected"` banners in `HomeFragment` and `ProfileFragment` have no UI tests yet.
+  - Progress saved while offline only updates shows already in `CachedHistoryEntry` and does not bump `last_watched_at`, so a show first watched offline will not appear in offline Profile and the ordering stays as last synced until reconnecting.

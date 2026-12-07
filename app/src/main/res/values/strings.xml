@@ -8,4 +8,5 @@
     <string name="cd_fullscreen">Full screen</string>
     <string name="cd_poster">Poster</string>
     <string name="prototype_note">Connected to the SakugaVault back end · playback uses an openly licensed demo video</string>
+    <string name="offline_cached_banner">Showing saved copy — not connected</string>
 </resources>
