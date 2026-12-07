@@ -17,6 +17,7 @@ import ca.gbc.comp3074.sakugavault.api.dto.LoginRequestDto;
 import ca.gbc.comp3074.sakugavault.api.dto.RegisterRequestDto;
 import ca.gbc.comp3074.sakugavault.data.SessionStore;
 import ca.gbc.comp3074.sakugavault.data.local.SakugaVaultDatabase;
+import ca.gbc.comp3074.sakugavault.services.profile.OfflineProfileCache;
 
 public final class AuthService implements IAuthService {
 
@@ -90,6 +91,7 @@ public final class AuthService implements IAuthService {
     public void clearLocalSession() {
         SessionStore.clear(context);
         ApiClient.clearCookies(context);
+        OfflineProfileCache.clear(context);
         // the saved offline copies belong to the account that just signed out
         io.execute(() -> {
             SakugaVaultDatabase db = SakugaVaultDatabase.get(context);
