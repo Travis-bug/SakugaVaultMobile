@@ -77,3 +77,27 @@ Stack: `origin/feat/offline-cache` → `zuheb/bugfix-offlineCache-historyNotPerU
 - **Fix:** removed that one stub (`return 0;`, no assertions) from the branch-4 copy of the test; branch 5 adds it back with the DAO method. No assertion was changed.
 - **Result after the fix:** all six branches PASSED. Unit tests by branch: 24 → 24 → 30 → 35 → 42 → 42, 0 failures.
 - The top branch's code is identical to the working tree it was split from (only two explanatory comments added in `AuthService`).
+
+## 2026-12-07 — merging the offline stack into `main`
+
+### 11. Stacked PRs merged into their base branches, not `main`
+- **What happened:** PRs #5–#8 were merged top-down into their stacked base branches. #5 went into `zuheb/bugfix-offlineCache-homeRowOrder` (already in `main`), so none of the offline wiring reached `main`.
+- **Fix:** `travis/feature-offlineHome` now merges `travis/feature-progressRetry` (Retry, Banner, Docs) and `origin/main`. The only conflict was `docs/TESTING.md` "What is not covered yet"; both bullets were kept. Pushed as `a2f47b4`. A new PR into `main` replaces #5–#8.
+- **Verified on that branch:** lintDebug 0 errors, 42/42 unit tests, androidTest APK builds, Room suite 25/25, Espresso `ui` suite 8/8 (also 8/8 on `origin/main` as a control).
+- **Warning for other developers:** when a stack of PRs is merged, merge the bottom PR into `main` first and let GitHub retarget the next one. Merging top-down into base branches leaves the work stranded.
+
+### 12. Back end down: MySQL container had exited
+- `sakugavault-mysql-1` had exited, so `sakugavault-api-1` restart-looped with "The database is not ready yet" and the API answered `000`.
+- **Fix:** `docker compose up -d --no-build --no-deps mysql`, waited for it to be healthy, then `docker restart sakugavault-api-1`. `GET /api/catalog/home` → 401 (healthy). Starting the API before MySQL is healthy uses up its 10 retries and leaves it down.
+- **PRs opened 2026-12-07:** #9 `travis/feature-offlineHome` → `main` (replaces #5–#8), #10 `feat/tablet-layouts` → `main`, #11 `travis/feature-contributionRules` → `main`. All three merge cleanly into `main` in any order.
+
+## 2026-12-07 — full test run on merged `main` (`47c5dff`, after #9, #10, #11)
+
+### 13. `./gradlew :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest`
+- **Result:** PASSED. 0 lint errors, 42/42 unit tests, app and androidTest APKs build. The offline branch and the tablet layouts had never been built together before; no problems.
+
+### 14. `./gradlew :app:connectedDebugAndroidTest` (all packages, back end running)
+- **Result:** FAILED, 42/44. Room 25/25 and BackEndIntegrationTest 11/11 passed, Espresso 6/8. Both `TabNavigationTest` tests failed with `NullPointerException: Cannot run onActivity since Activity has been destroyed already`.
+- **Root cause (environment, not app code):** the test signs out on purpose and its own comment says it expects the back end to be **off**. With the back end on, Home's request gets a 401 and the app correctly sends the user to sign in, which finishes `MainActivity`. The earlier 8/8 runs on 2026-12-06 happened while Docker was stopped.
+- **Check:** reran the `ui` package with `sakugavault-api-1` stopped: **8/8 passed**. The test wasn't changed.
+- **Warning for other developers:** run the Espresso `ui` package on its own with the back end stopped, and the Room and back-end tests with it running. The README's Tests section now says this. A later fix could make the test independent of the back end, for example by pointing it at an unreachable server.
