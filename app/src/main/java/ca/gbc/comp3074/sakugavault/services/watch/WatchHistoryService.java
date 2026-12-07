@@ -26,8 +26,20 @@ import ca.gbc.comp3074.sakugavault.data.local.SakugaVaultDatabase;
 
 public final class WatchHistoryService implements IWatchHistoryService {
 
+    private static final ProgressRetryScheduler NO_OP_SCHEDULER = new ProgressRetryScheduler() {
+        @Override
+        public void enqueue(String userId, String animeId, int episodeNumber,
+                            int positionSeconds, int durationSeconds, boolean completed) {
+        }
+
+        @Override
+        public void cancelAll() {
+        }
+    };
+
     private final SakugaVaultApi api;
     private final CachedHistoryDao cache;
+    private final ProgressRetryScheduler scheduler;
     private final Supplier<String> userIdSupplier;
     private final Executor io;
     private final Executor main;
@@ -40,6 +52,7 @@ public final class WatchHistoryService implements IWatchHistoryService {
         this(
                 ApiClient.api(context),
                 SakugaVaultDatabase.get(context).cachedHistoryDao(),
+                new WorkManagerProgressScheduler(context),
                 userIdSupplier(context),
                 Executors.newSingleThreadExecutor(),
                 new Handler(Looper.getMainLooper())::post
@@ -49,8 +62,15 @@ public final class WatchHistoryService implements IWatchHistoryService {
     @VisibleForTesting
     public WatchHistoryService(SakugaVaultApi api, CachedHistoryDao cache,
                                Supplier<String> userIdSupplier, Executor io, Executor main) {
+        this(api, cache, NO_OP_SCHEDULER, userIdSupplier, io, main);
+    }
+
+    @VisibleForTesting
+    public WatchHistoryService(SakugaVaultApi api, CachedHistoryDao cache, ProgressRetryScheduler scheduler,
+                               Supplier<String> userIdSupplier, Executor io, Executor main) {
         this.api = api;
         this.cache = cache;
+        this.scheduler = scheduler;
         this.userIdSupplier = userIdSupplier;
         this.io = io;
         this.main = main;
@@ -122,42 +142,107 @@ public final class WatchHistoryService implements IWatchHistoryService {
     @Override
     public void saveProgress(String animeId, int episodeNumber, int positionSeconds, int durationSeconds,
                              boolean completed) {
-        UpsertWatchHistoryRequestDto request = new UpsertWatchHistoryRequestDto(
-                animeId, episodeNumber, Math.max(0, positionSeconds), Math.max(0, durationSeconds), completed);
-        ApiClient.enqueue(api.saveProgress(request), ignoreResult());
+        UpsertWatchHistoryRequestDto request = buildRequest(
+                animeId, episodeNumber, positionSeconds, durationSeconds, completed);
+        ApiClient.enqueue(api.saveProgress(request), new ApiCallback<WatchHistoryEntryDto>() {
+            @Override
+            public void onSuccess(WatchHistoryEntryDto result) {
+            }
+
+            @Override
+            public void onError(ApiError error) {
+                if (error != null && error.isNetworkError()) {
+                    handleOfflineProgress(request, true);
+                }
+            }
+        });
     }
 
     @Override
     public void saveProgressAndFlush(String animeId, int episodeNumber, int positionSeconds, int durationSeconds,
                                      boolean completed) {
+        saveProgressAndFlush(animeId, episodeNumber, positionSeconds, durationSeconds, completed, null, true);
+    }
+
+    @VisibleForTesting
+    public void saveProgressAndFlush(String animeId, int episodeNumber, int positionSeconds, int durationSeconds,
+                                     boolean completed, ApiCallback<Void> callback, boolean queueOnNetworkError) {
         pendingFlushes++;
-        UpsertWatchHistoryRequestDto request = new UpsertWatchHistoryRequestDto(
-                animeId, episodeNumber, Math.max(0, positionSeconds), Math.max(0, durationSeconds), completed);
+        UpsertWatchHistoryRequestDto request = buildRequest(
+                animeId, episodeNumber, positionSeconds, durationSeconds, completed);
         ApiClient.enqueue(api.saveProgress(request), new ApiCallback<WatchHistoryEntryDto>() {
             @Override
             public void onSuccess(WatchHistoryEntryDto result) {
-                flushThenRelease();
+                flushThenRelease(request, null, callback, queueOnNetworkError);
             }
 
             @Override
             public void onError(ApiError error) {
-                flushThenRelease();
+                if (error != null && error.isNetworkError()) {
+                    handleOfflineProgress(request, queueOnNetworkError);
+                    release();
+                    if (callback != null) {
+                        callback.onError(error);
+                    }
+                    return;
+                }
+                flushThenRelease(request, error, callback, queueOnNetworkError);
             }
         });
     }
 
-    private void flushThenRelease() {
+    private void flushThenRelease(UpsertWatchHistoryRequestDto request, ApiError saveError,
+                                  ApiCallback<Void> callback, boolean queueOnNetworkError) {
         ApiClient.enqueue(api.flushHistory(), new ApiCallback<Void>() {
             @Override
             public void onSuccess(Void result) {
                 release();
+                if (callback != null) {
+                    if (saveError != null) {
+                        callback.onError(saveError);
+                    } else {
+                        callback.onSuccess(null);
+                    }
+                }
             }
 
             @Override
-            public void onError(ApiError error) {
+            public void onError(ApiError flushError) {
+                if (flushError != null && flushError.isNetworkError()) {
+                    handleOfflineProgress(request, queueOnNetworkError);
+                }
                 release();
+                if (callback != null) {
+                    callback.onError(saveError != null ? saveError : flushError);
+                }
             }
         });
+    }
+
+    private void handleOfflineProgress(UpsertWatchHistoryRequestDto request, boolean queueRetry) {
+        final String userId = currentUserId();
+        io.execute(() -> {
+            try {
+                cache.updateProgress(
+                        userId,
+                        request.animeId,
+                        request.episodeNumber,
+                        request.positionSeconds,
+                        request.durationSeconds,
+                        request.completed);
+            } catch (RuntimeException ignored) {
+                // Local cache update failure should not stop queueing the retry.
+            }
+        });
+        if (queueRetry) {
+            scheduler.enqueue(
+                    userId,
+                    request.animeId,
+                    request.episodeNumber,
+                    request.positionSeconds,
+                    request.durationSeconds,
+                    request.completed);
+        }
     }
 
     private String currentUserId() {
@@ -179,6 +264,13 @@ public final class WatchHistoryService implements IWatchHistoryService {
     @Override
     public void flush() {
         ApiClient.enqueue(api.flushHistory(), ignoreResult());
+    }
+
+    private static UpsertWatchHistoryRequestDto buildRequest(String animeId, int episodeNumber,
+                                                             int positionSeconds, int durationSeconds,
+                                                             boolean completed) {
+        return new UpsertWatchHistoryRequestDto(
+                animeId, episodeNumber, Math.max(0, positionSeconds), Math.max(0, durationSeconds), completed);
     }
 
     public static List<CachedHistoryEntry> toCachedEntries(String userId, List<WatchHistoryEntryDto> items) {
