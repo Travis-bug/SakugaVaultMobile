@@ -101,3 +101,10 @@ Stack: `origin/feat/offline-cache` → `zuheb/bugfix-offlineCache-historyNotPerU
 - **Root cause (environment, not app code):** the test signs out on purpose and its own comment says it expects the back end to be **off**. With the back end on, Home's request gets a 401 and the app correctly sends the user to sign in, which finishes `MainActivity`. The earlier 8/8 runs on 2026-12-06 happened while Docker was stopped.
 - **Check:** reran the `ui` package with `sakugavault-api-1` stopped: **8/8 passed**. The test wasn't changed.
 - **Warning for other developers:** run the Espresso `ui` package on its own with the back end stopped, and the Room and back-end tests with it running. The README's Tests section now says this. A later fix could make the test independent of the back end, for example by pointing it at an unreachable server.
+
+## 2026-12-07 — demo recording
+
+### 15. Hide the episodes note when the title page already lists episodes
+- **Problem:** while recording the demo, the title page showed "Episode list is temporarily unavailable" under a full episode list, because the provider's episode lookup is down when the scrapers have no live source. It looked like an error even though the page worked.
+- **Fix (`WatchActivity.loadProviderEpisodes`):** the note now only shows when the page has no episodes of its own. When the provider list loads, it still replaces the page's list as before.
+- **Check:** `:app:lintDebug` clean, `:app:testDebugUnitTest` 42/42, and checked by hand on the emulator (no note on Overgeared).

@@ -400,8 +400,11 @@ public class WatchActivity extends AppCompatActivity {
 
     /** Asks for the provider's real episode list; until it arrives the page's placeholder list is shown. */
     private void loadProviderEpisodes() {
+        // The title page already lists its episodes; only talk about the provider's list
+        // when there is nothing to show without it.
+        boolean pageHasEpisodes = hasPageEpisodes();
         tvEpisodesNote.setText("Checking the full episode list…");
-        tvEpisodesNote.setVisibility(View.VISIBLE);
+        tvEpisodesNote.setVisibility(pageHasEpisodes ? View.GONE : View.VISIBLE);
         watchPages.getEpisodes(animeId, new ApiCallback<EpisodeListResponseDto>() {
             @Override
             public void onSuccess(EpisodeListResponseDto response) {
@@ -412,7 +415,8 @@ public class WatchActivity extends AppCompatActivity {
                     seasons = response.seasons;
                     setUpSeasons();
                     tvEpisodesNote.setVisibility(View.GONE);
-                } else if (response != null && response.statusMessage != null && !response.statusMessage.isEmpty()) {
+                } else if (!pageHasEpisodes && response != null
+                        && response.statusMessage != null && !response.statusMessage.isEmpty()) {
                     tvEpisodesNote.setText(response.statusMessage);
                 } else {
                     tvEpisodesNote.setVisibility(View.GONE);
@@ -909,6 +913,15 @@ public class WatchActivity extends AppCompatActivity {
         similar.setLayoutManager(new LinearLayoutManager(this, RecyclerView.HORIZONTAL, false));
         similarAdapter = new PosterAdapter(new ArrayList<>(), false, other -> start(this, other.id, 1, 0));
         similar.setAdapter(similarAdapter);
+    }
+
+    private boolean hasPageEpisodes() {
+        for (WatchSeasonDto season : seasons) {
+            if (season.episodes != null && !season.episodes.isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void setUpSeasons() {
