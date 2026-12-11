@@ -39,6 +39,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.ui.PlayerView;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -78,7 +79,7 @@ import ca.gbc.comp3074.sakugavault.services.watch.IWatchListService;
 import ca.gbc.comp3074.sakugavault.services.watch.IWatchPageService;
 import ca.gbc.comp3074.sakugavault.ui.CommentAdapter;
 import ca.gbc.comp3074.sakugavault.ui.EpisodeAdapter;
-import ca.gbc.comp3074.sakugavault.ui.EpisodeGrid;
+import ca.gbc.comp3074.sakugavault.ui.EpisodePicker;
 import ca.gbc.comp3074.sakugavault.ui.EpisodeRanges;
 import ca.gbc.comp3074.sakugavault.ui.PosterAdapter;
 import ca.gbc.comp3074.sakugavault.ui.Ui;
@@ -161,9 +162,9 @@ public class WatchActivity extends AppCompatActivity {
     private MaterialButton btnPost;
     private Spinner seasonSpinner;
     private TextInputEditText etComment;
-    private EpisodeGrid episodeGrid;
-    /** The episode drawer opened by "Load more"; null when it is closed. */
-    private BottomSheetDialog episodeDrawer;
+    private EpisodePicker episodePicker;
+    /** The "Load more" sheet; null when it is closed. */
+    private BottomSheetDialog episodeSheet;
     private CommentAdapter commentAdapter;
     private PosterAdapter similarAdapter;
 
@@ -905,10 +906,19 @@ public class WatchActivity extends AppCompatActivity {
     // ------------------------------------------------------------------ episodes
 
     private void setUpLists() {
-        View loadMore = findViewById(R.id.btnEpisodesMore);
-        episodeGrid = new EpisodeGrid(findViewById(R.id.episodeRanges), findViewById(R.id.episodeList),
-                EpisodeRanges.INLINE_LIMIT, loadMore, this::playEpisode);
-        loadMore.setOnClickListener(v -> openEpisodeDrawer());
+        episodePicker = new EpisodePicker(findViewById(R.id.episodeRanges), findViewById(R.id.episodeDrawer),
+                findViewById(R.id.episodeList), findViewById(R.id.btnEpisodesMore),
+                new EpisodePicker.Listener() {
+                    @Override
+                    public void onEpisode(int number) {
+                        playEpisode(number);
+                    }
+
+                    @Override
+                    public void onLoadMore(int page) {
+                        openEpisodeSheet(page);
+                    }
+                });
 
         RecyclerView comments = findViewById(R.id.commentList);
         comments.setLayoutManager(new LinearLayoutManager(this));
@@ -934,7 +944,7 @@ public class WatchActivity extends AppCompatActivity {
     private void setUpSeasons() {
         if (seasons.isEmpty()) {
             seasonSpinner.setVisibility(View.GONE);
-            episodeGrid.submit(new ArrayList<>(), episode);
+            episodePicker.submit(new ArrayList<>(), episode);
             tvEpisodesNote.setText("No episodes are listed for this title yet.");
             tvEpisodesNote.setVisibility(View.VISIBLE);
             return;
@@ -983,7 +993,7 @@ public class WatchActivity extends AppCompatActivity {
     }
 
     private void showSeason() {
-        episodeGrid.submit(seasons.get(seasonIndex).episodes, episode);
+        episodePicker.submit(seasons.get(seasonIndex).episodes, episode);
     }
 
     private void playEpisode(int number) {
@@ -994,18 +1004,19 @@ public class WatchActivity extends AppCompatActivity {
         stopPlayback();
         episode = number;
         positionSeconds = 0;
-        episodeGrid.setCurrent(number);
+        episodePicker.setCurrent(number);
         updateTitle();
         resolveStream();
     }
 
     /**
-     * Opens the episode drawer over half the screen with the page dimmed behind it.
-     * The page stays alive underneath: the player is only paused (not released or reloaded),
-     * and it carries on from the same spot when the drawer closes, unless an episode was picked.
+     * "Load more": every episode of the open father pill in a sheet over half the screen,
+     * with the page dimmed behind it. The page stays alive underneath: the player is only paused
+     * (not released or reloaded) and carries on from the same spot when the sheet closes,
+     * unless an episode was picked.
      */
-    private void openEpisodeDrawer() {
-        if (episodeDrawer != null || seasons.isEmpty()) {
+    private void openEpisodeSheet(int page) {
+        if (episodeSheet != null || seasons.isEmpty()) {
             return;
         }
         boolean wasPlaying = player != null && player.isPlaying();
@@ -1014,39 +1025,36 @@ public class WatchActivity extends AppCompatActivity {
         }
         boolean[] picked = {false};
 
-        BottomSheetDialog drawer = new BottomSheetDialog(this);
+        BottomSheetDialog sheetDialog = new BottomSheetDialog(this);
         View sheet = LayoutInflater.from(this).inflate(R.layout.sheet_episodes, null, false);
         int halfScreen = getResources().getDisplayMetrics().heightPixels / 2;
-        drawer.setContentView(sheet, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, halfScreen));
+        sheetDialog.setContentView(sheet, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, halfScreen));
 
-        EpisodeGrid sheetGrid = new EpisodeGrid(sheet.findViewById(R.id.sheetRanges),
-                sheet.findViewById(R.id.sheetEpisodeList), EpisodeAdapter.NO_LIMIT, null, number -> {
-                    picked[0] = true;
-                    drawer.dismiss();
-                    playEpisode(number);
-                });
-        sheetGrid.submit(seasons.get(seasonIndex).episodes, episode);
-        sheetGrid.showPage(episodeGrid.page()); // open on the range picked on the page
+        RecyclerView list = sheet.findViewById(R.id.sheetEpisodeList);
+        list.setLayoutManager(new GridLayoutManager(this, EpisodeRanges.COLUMNS));
+        EpisodeAdapter adapter = new EpisodeAdapter(number -> {
+            picked[0] = true;
+            sheetDialog.dismiss();
+            episodePicker.pickFromSheet(number); // retracts the drawer into its father and plays it
+        });
+        list.setAdapter(adapter);
+        adapter.submit(EpisodeRanges.page(seasons.get(seasonIndex).episodes, page), episode);
 
-        BottomSheetBehavior<?> behavior = drawer.getBehavior();
+        BottomSheetBehavior<?> behavior = sheetDialog.getBehavior();
         behavior.setPeekHeight(halfScreen);
         behavior.setSkipCollapsed(true);
         behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
 
-        drawer.setOnDismissListener(d -> {
-            episodeDrawer = null;
-            // Keep the page's pills on the range the drawer was showing.
-            if (!picked[0]) {
-                episodeGrid.showPage(sheetGrid.page());
-            }
+        sheetDialog.setOnDismissListener(d -> {
+            episodeSheet = null;
             if (wasPlaying && !picked[0] && player != null) {
                 player.play(); // same video, same position: nothing is reloaded
             }
         });
-        episodeDrawer = drawer;
-        drawer.show();
-        if (drawer.getWindow() != null) {
-            drawer.getWindow().setDimAmount(0.7f);
+        episodeSheet = sheetDialog;
+        sheetDialog.show();
+        if (sheetDialog.getWindow() != null) {
+            sheetDialog.getWindow().setDimAmount(0.7f);
         }
     }
 
@@ -1137,10 +1145,10 @@ public class WatchActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
-        if (episodeDrawer != null) {
-            episodeDrawer.setOnDismissListener(null);
-            episodeDrawer.dismiss();
-            episodeDrawer = null;
+        if (episodeSheet != null) {
+            episodeSheet.setOnDismissListener(null);
+            episodeSheet.dismiss();
+            episodeSheet = null;
         }
         releasePlayer();
         super.onDestroy();

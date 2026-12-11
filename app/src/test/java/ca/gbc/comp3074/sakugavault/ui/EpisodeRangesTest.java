@@ -63,6 +63,25 @@ public class EpisodeRangesTest {
     }
 
     @Test
+    public void fatherShowsThePlayingEpisodeOnlyWhenItHoldsIt() {
+        List<WatchEpisodeDto> all = episodes(120);
+        assertEquals("EP 17", EpisodeRanges.fatherLabel(all, 0, 17));
+        assertEquals("EP 51–100", EpisodeRanges.fatherLabel(all, 1, 17));
+        assertEquals("EP 55", EpisodeRanges.fatherLabel(all, 1, 55));
+        assertEquals("EP 1–50", EpisodeRanges.fatherLabel(all, 0, 55));
+        assertEquals("EP 1–50", EpisodeRanges.fatherLabel(all, 0, 999)); // not listed: range label
+    }
+
+    @Test
+    public void holdsChecksOnlyThatPage() {
+        List<WatchEpisodeDto> all = episodes(120);
+        assertTrue(EpisodeRanges.holds(all, 0, 50));
+        assertTrue(EpisodeRanges.holds(all, 1, 51));
+        assertEquals(false, EpisodeRanges.holds(all, 0, 51));
+        assertEquals(false, EpisodeRanges.holds(all, 5, 1));
+    }
+
+    @Test
     public void titlePageShowsTenRowsOfThree() {
         assertEquals(30, EpisodeRanges.INLINE_LIMIT);
     }

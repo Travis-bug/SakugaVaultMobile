@@ -56,6 +56,26 @@ public final class EpisodeRanges {
         return 0;
     }
 
+    /** True when this page lists the episode number. */
+    public static boolean holds(List<WatchEpisodeDto> episodes, int page, int episodeNumber) {
+        for (WatchEpisodeDto episode : page(episodes, page)) {
+            if (episode.episodeNumber == episodeNumber) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The father pill's text: the playing episode ("EP 17") when one of its children is playing,
+     * otherwise its range ("EP 51–100").
+     */
+    public static String fatherLabel(List<WatchEpisodeDto> episodes, int page, int currentEpisode) {
+        return holds(episodes, page, currentEpisode)
+                ? String.format(Locale.US, "EP %d", currentEpisode)
+                : label(episodes, page);
+    }
+
     /** The pill text, from the first and last episode numbers on the page: "EP 1–50", or "EP 7" for one episode. */
     public static String label(List<WatchEpisodeDto> episodes, int page) {
         List<WatchEpisodeDto> items = page(episodes, page);
