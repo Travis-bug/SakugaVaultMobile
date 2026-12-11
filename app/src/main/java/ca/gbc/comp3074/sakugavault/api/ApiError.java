@@ -109,27 +109,24 @@ public final class ApiError {
     }
 
     private static String messageForStatus(int status) {
-        if (status == 400) {
-            return "Some fields need attention. Review your input and try again.";
-        }
-        if (status == 401) {
-            return "Your session or credentials were rejected. Try signing in again.";
-        }
-        if (status == 403) {
-            return "You do not have permission to do that.";
-        }
-        if (status == 404) {
-            return "The requested item could not be found.";
-        }
-        if (status == 409) {
-            return "That request conflicts with existing data. Review your input and try again.";
-        }
-        if (status == 429) {
-            return "Too many attempts were made. Wait a moment and try again.";
-        }
         if (status >= 500) {
             return "The server hit a problem. Please try again in a moment.";
         }
-        return "Request failed with status " + status;
+        switch (status) {
+            case 400:
+                return "Some fields need attention. Review your input and try again.";
+            case 401:
+                return "Your session or credentials were rejected. Try signing in again.";
+            case 403:
+                return "You do not have permission to do that.";
+            case 404:
+                return "The requested item could not be found.";
+            case 409:
+                return "That request conflicts with existing data. Review your input and try again.";
+            case 429:
+                return "Too many attempts were made. Wait a moment and try again.";
+            default:
+                return "Request failed with status " + status;
+        }
     }
 }
