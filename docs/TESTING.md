@@ -6,12 +6,17 @@
 `Medium_Phone_API_37.0` (Android 17) against the SakugaVault back end running in Docker
 on the same computer (`http://10.0.2.2:8080/`).
 
-**Result: 86 tests, 86 passed, 0 failed, 0 skipped.** `lintDebug`: 0 errors.
+**Result: 93 tests, 93 passed, 0 failed, 0 skipped.** `lintDebug`: 0 errors.
+
+**Added 2026-12-10** on `travis/feature-episodeGrid` (episode grid, father pills and drawer):
+`EpisodeRangesTest`, 7 unit tests. The unit suite was rerun there (49/49) and lint has 0 errors;
+the integration and screen tests were not rerun for that change.
 
 | Suite | Kind | Tests | Passed | Failed |
 |---|---|---|---|---|
 | `ApiErrorTest` | unit | 8 | 8 | 0 |
 | `EpisodeAdapterTest` | unit | 5 | 5 | 0 |
+| `EpisodeRangesTest` | unit | 7 | 7 | 0 |
 | `UiTimeAgoTest` | unit | 4 | 4 | 0 |
 | `ApiClientTest` | unit | 3 | 3 | 0 |
 | `DtoJsonTest` | unit | 4 | 4 | 0 |
@@ -28,7 +33,7 @@ on the same computer (`http://10.0.2.2:8080/`).
 | `WatchListScreenTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
 | `DemoVideosSwitchTest` | screen (Espresso, back end off) | 2 | 2 | 0 |
 
-Totals: 42 unit tests, 25 Room tests, 11 back-end tests, 8 screen tests.
+Totals: 49 unit tests, 25 Room tests, 11 back-end tests, 8 screen tests.
 
 No app code was changed to make a test pass, and no test was changed to make it pass.
 
@@ -88,6 +93,18 @@ Notes for the integration tests:
 | `realTitleIsKept` | "Episode 3 · The Journey's End" and "The Journey's End" → "Episode 3 · The Journey's End" | ✅ as expected |
 | `similarNumbersAreNotStripped` | episode 1 with label "Episode 12" → "Episode 1 · Episode 12" (12 is not 1) | ✅ as expected |
 | `prefixMatchingIgnoresCaseAndSeparators` | "EPISODE 7: Reunion" and "episode7 - Reunion" → "Episode 7 · Reunion" | ✅ as expected |
+
+### `ui/EpisodeRangesTest` — the "EP 1–50" father pills above the episode grid
+
+| Test | Expected | Actual |
+|---|---|---|
+| `pageCountRoundsUp` | 0 episodes → 0 pills, 12 → 1, 50 → 1, 51 → 2, 120 → 3 | ✅ as expected |
+| `pagesHoldFiftyEpisodesAndTheLastHoldsTheRest` | 120 episodes: page 0 has 50, page 1 starts at 51, page 2 has 20, page 3 is empty; a `null` list gives an empty page | ✅ as expected |
+| `labelsComeFromTheEpisodeNumbers` | 120 episodes → "EP 1–50", "EP 51–100", "EP 101–120"; 12 → "EP 1–12"; 1 → "EP 1" | ✅ as expected |
+| `pageOfFindsTheRangeHoldingTheCurrentEpisode` | episode 1 and 50 → page 0, 51 → 1, 120 → 2; an episode not in the list → page 0 | ✅ as expected |
+| `fatherShowsThePlayingEpisodeOnlyWhenItHoldsIt` | playing 17: page 0 → "EP 17", page 1 → "EP 51–100"; playing 55: page 1 → "EP 55", page 0 → "EP 1–50"; an episode not listed → the range | ✅ as expected |
+| `holdsChecksOnlyThatPage` | 50 is on page 0, 51 on page 1 and not page 0; a page that doesn't exist holds nothing | ✅ as expected |
+| `titlePageShowsTenRowsOfThree` | the title page shows 30 episodes (10 rows of 3) before "Load more" | ✅ as expected |
 
 ### `ui/UiTimeAgoTest` — "5m / 3h / 2d" stamps on comments and history
 

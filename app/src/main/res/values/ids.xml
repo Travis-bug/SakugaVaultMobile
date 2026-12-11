@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- View tags used by EpisodePicker on the father pills. -->
+    <item name="tag_father_stroke" type="id" />
+    <item name="tag_father_colours" type="id" />
+</resources>
