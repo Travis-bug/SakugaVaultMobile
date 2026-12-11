@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Load more" under the episode grid: a soft grey gradient that fades up from the page background. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="90"
+                android:endColor="#FF1A2130"
+                android:centerColor="#FF2A3140"
+                android:startColor="#FF3A4150"
+                android:type="linear" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <stroke android:width="1dp" android:color="@color/sv_line" />
+            <corners android:radius="12dp" />
+        </shape>
+    </item>
+</layer-list>

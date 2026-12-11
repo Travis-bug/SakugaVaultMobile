@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One range pill above the episode grid ("EP 1–50"). -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="34dp"
+    android:layout_marginEnd="8dp"
+    android:background="@drawable/bg_episode_range"
+    android:foreground="?attr/selectableItemBackground"
+    android:gravity="center"
+    android:minWidth="88dp"
+    android:paddingStart="14dp"
+    android:paddingEnd="14dp"
+    android:textColor="@color/episode_range_text"
+    android:textSize="13sp"
+    android:textStyle="bold" />

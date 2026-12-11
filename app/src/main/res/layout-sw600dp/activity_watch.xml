@@ -343,11 +343,42 @@
                         android:textSize="12sp"
                         android:visibility="gone" />
 
+                    <HorizontalScrollView
+                        android:id="@+id/episodeRangeScroll"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="8dp"
+                        android:scrollbars="none"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:id="@+id/episodeRanges"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal" />
+                    </HorizontalScrollView>
+
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/episodeList"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="-3dp"
+                        android:layout_marginEnd="-3dp"
                         android:nestedScrollingEnabled="false" />
+
+                    <TextView
+                        android:id="@+id/btnEpisodesMore"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="8dp"
+                        android:background="@drawable/bg_load_more"
+                        android:foreground="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:text="Load more"
+                        android:textColor="@color/sv_text"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/tvCommentsHeader"
