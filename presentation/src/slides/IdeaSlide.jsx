@@ -64,7 +64,7 @@ export default function IdeaSlide() {
           <FromLeft as="h3" delay={1.4} className="accent-head">Shared with the website</FromLeft>
           <ul className="ticks">
             {SHARED.map((s, i) => (
-              <FromLeft as="li" key={s} delay={1.55 + i * 0.12} whileHover={{ x: 6, color: '#FFC774' }}>{s}</FromLeft>
+              <FromLeft as="li" key={s} delay={1.55 + i * 0.12} whileHover={{ x: 6, color: '#9cc2ff' }}>{s}</FromLeft>
             ))}
           </ul>
         </div>

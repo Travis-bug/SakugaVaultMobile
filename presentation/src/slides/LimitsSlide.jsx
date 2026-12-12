@@ -54,7 +54,7 @@ export default function LimitsSlide() {
           const m = chainMotion({ k, n: TODO.length, step, on, axis: 'x', start: 1.35 })
           return (
             <motion.span key={t} ref={(el) => (refs.current[k] = el)} className="pill pill-muted" style={{ zIndex: TODO.length - k }} initial={false} {...m}
-              whileHover={{ scale: 1.06, borderColor: '#FF8844', color: '#FFC774' }}>
+              whileHover={{ scale: 1.06, borderColor: '#4c8dff', color: '#9cc2ff' }}>
               {t}
             </motion.span>
           )
