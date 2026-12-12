@@ -253,11 +253,21 @@ button { font: inherit; color: inherit; }
 
 /* Episodes */
 .episodes { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
+/* Let the columns shrink to the screen instead of growing to fit the pill row or the phones. */
+.episodes > *, .mini-screens > * { min-width: 0; }
 .picker { background: var(--surface); border: 1.5px solid var(--line); border-radius: var(--radius); padding: 20px; }
 .picker-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-weight: 600; }
 .picker-head b { display: inline-block; color: var(--accent-soft); }
 .fathers { display: flex; gap: 8px; overflow-x: auto; padding: 8px 4px 10px; margin: -8px -4px 0; scrollbar-width: none; }
 .fathers::-webkit-scrollbar { display: none; }
+/* Rows fade out at the edges instead of cutting off; --fl/--fr come from useEdgeFade. */
+.edge-fade {
+  --fl: 0;
+  --fr: 0;
+  --fade: 36px;
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, calc(1 - var(--fl))), #000 var(--fade), #000 calc(100% - var(--fade)), rgba(0, 0, 0, calc(1 - var(--fr))));
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, calc(1 - var(--fl))), #000 var(--fade), #000 calc(100% - var(--fade)), rgba(0, 0, 0, calc(1 - var(--fr))));
+}
 .father {
   position: relative;
   flex: none;
