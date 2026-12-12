@@ -79,14 +79,19 @@
                 android:text="Continue Watching"
                 android:visibility="gone" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/continueList"
+            <ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:paddingStart="16dp"
-                android:paddingEnd="6dp"
-                android:visibility="gone" />
+                android:layout_height="wrap_content">
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/continueList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="6dp"
+                    android:visibility="gone" />
+            </ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout>
 
             <LinearLayout
                 android:id="@+id/railsContainer"

@@ -11,11 +11,16 @@
         android:layout_marginTop="20dp"
         android:layout_marginBottom="10dp" />
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/railList"
+    <ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipToPadding="false"
-        android:paddingStart="16dp"
-        android:paddingEnd="6dp" />
+        android:layout_height="wrap_content">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/railList"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingStart="16dp"
+            android:paddingEnd="6dp" />
+    </ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout>
 </LinearLayout>
