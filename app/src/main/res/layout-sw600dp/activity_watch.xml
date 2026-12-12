@@ -344,29 +344,34 @@
                         android:visibility="gone" />
 
                     <!-- Father pills ("EP 1–50"); tapping one drops its drawer of episodes from under it. -->
-                    <HorizontalScrollView
-                        android:id="@+id/episodeRangeScroll"
+                    <ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="-6dp"
-                        android:layout_marginEnd="-6dp"
-                        android:clipChildren="false"
-                        android:clipToPadding="false"
-                        android:scrollbars="none"
-                        android:visibility="gone">
+                        android:layout_marginEnd="-6dp">
 
-                        <LinearLayout
-                            android:id="@+id/episodeRanges"
-                            android:layout_width="wrap_content"
+                        <HorizontalScrollView
+                            android:id="@+id/episodeRangeScroll"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:clipChildren="false"
                             android:clipToPadding="false"
-                            android:orientation="horizontal"
-                            android:paddingStart="6dp"
-                            android:paddingTop="8dp"
-                            android:paddingEnd="6dp"
-                            android:paddingBottom="8dp" />
-                    </HorizontalScrollView>
+                            android:scrollbars="none"
+                            android:visibility="gone">
+
+                            <LinearLayout
+                                android:id="@+id/episodeRanges"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:clipChildren="false"
+                                android:clipToPadding="false"
+                                android:orientation="horizontal"
+                                android:paddingStart="6dp"
+                                android:paddingTop="8dp"
+                                android:paddingEnd="6dp"
+                                android:paddingBottom="8dp" />
+                        </HorizontalScrollView>
+                    </ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout>
 
                     <!-- The drawer under the father pills: 10 rows of episodes, then "Load more". -->
                     <LinearLayout
@@ -449,11 +454,16 @@
                         android:layout_marginBottom="10dp"
                         android:text="More like this" />
 
-                    <androidx.recyclerview.widget.RecyclerView
-                        android:id="@+id/similarList"
+                    <ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:clipToPadding="false" />
+                        android:layout_height="wrap_content">
+
+                        <androidx.recyclerview.widget.RecyclerView
+                            android:id="@+id/similarList"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipToPadding="false" />
+                    </ca.gbc.comp3074.sakugavault.ui.FadingEdgeLayout>
                 </LinearLayout>
             </LinearLayout>
         </androidx.core.widget.NestedScrollView>
