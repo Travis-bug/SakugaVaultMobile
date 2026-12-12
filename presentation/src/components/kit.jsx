@@ -1,6 +1,6 @@
 // Shared motion pieces for every slide.
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { motion, useMotionValue, useSpring } from 'motion/react'
+import { motion, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
 
 // "Fast to go, slow to arrive" — the same feel as the app's father pills.
 export const GO = [0.16, 1, 0.3, 1]
@@ -139,7 +139,24 @@ export function Pop({ children, delay = 0, className = '', as = 'div', ...rest }
 
 /* ---------------- Phone screenshot with tilt ---------------- */
 
-export function Phone({ src, alt, className = '', onClick, children, tilt = 12, ...rest }) {
+// A screen recording inside a phone. It plays from the start each time its slide comes
+// into view and pauses when it leaves; with reduced motion it shows the poster still.
+export function Clip({ src, poster, delay = 0 }) {
+  const { on } = useSlide()
+  const ref = useRef(null)
+  const still = useReducedMotion()
+  useEffect(() => {
+    const v = ref.current
+    if (!v) return
+    if (!on || still) { v.pause(); return }
+    v.currentTime = 0
+    const t = setTimeout(() => v.play().catch(() => {}), delay * 1000)
+    return () => clearTimeout(t)
+  }, [on, still, delay])
+  return <video ref={ref} src={src} poster={poster} muted loop playsInline preload="auto" aria-hidden="true" />
+}
+
+export function Phone({ src, alt, className = '', onClick, children, tilt = 12, video = null, clipDelay = 0, ...rest }) {
   const rx = useMotionValue(0)
   const ry = useMotionValue(0)
   const srx = useSpring(rx, { stiffness: 180, damping: 18 })
@@ -164,7 +181,7 @@ export function Phone({ src, alt, className = '', onClick, children, tilt = 12, 
       aria-label={alt}
       {...rest}
     >
-      <img src={src} alt="" draggable={false} />
+      {video ? <Clip src={video} poster={src} delay={clipDelay} /> : <img src={src} alt="" draggable={false} />}
       {children}
     </motion.button>
   )

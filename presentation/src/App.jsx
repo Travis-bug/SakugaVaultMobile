@@ -131,14 +131,21 @@ export default function App() {
         <AnimatePresence>
           {zoom && (
             <motion.div className="zoom" onClick={() => setZoom(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }} role="dialog" aria-label={zoom.alt}>
-              <motion.img
-                src={zoom.src}
-                alt={zoom.alt}
-                initial={{ scale: 0.6, y: 40, opacity: 0 }}
-                animate={{ scale: 1, y: 0, opacity: 1 }}
-                exit={{ scale: 0.7, y: 30, opacity: 0, transition: { duration: 0.2, ease: [0.5, 0, 0.75, 0] } }}
-                transition={{ duration: 0.6, ease: GO }}
-              />
+              {(() => {
+                const Media = zoom.video ? motion.video : motion.img
+                const media = zoom.video
+                  ? { src: zoom.video, poster: zoom.src, autoPlay: true, muted: true, loop: true, playsInline: true, 'aria-label': zoom.alt }
+                  : { src: zoom.src, alt: zoom.alt }
+                return (
+                  <Media
+                    {...media}
+                    initial={{ scale: 0.6, y: 40, opacity: 0 }}
+                    animate={{ scale: 1, y: 0, opacity: 1 }}
+                    exit={{ scale: 0.7, y: 30, opacity: 0, transition: { duration: 0.2, ease: [0.5, 0, 0.75, 0] } }}
+                    transition={{ duration: 0.6, ease: GO }}
+                  />
+                )
+              })()}
               <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1, transition: { delay: 0.3 } }} className="zoom-hint">{zoom.alt} · tap anywhere to close</motion.p>
             </motion.div>
           )}

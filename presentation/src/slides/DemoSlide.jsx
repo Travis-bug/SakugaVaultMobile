@@ -1,48 +1,40 @@
 import { motion } from 'motion/react'
-import { FromLeft, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
+import { Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
 
+// Short recordings of the app running on the emulator against the real back end.
 const SCREENS = [
-  { src: 'shots/home.webp', name: 'Home', cap: 'Hero, Continue Watching, genre rows' },
-  { src: 'shots/search.webp', name: 'Search', cap: '300 ms debounce, genre chips' },
-  { src: 'shots/title.webp', name: 'Title page', cap: 'Player, episodes, comments' },
+  { clip: 'clips/signin', name: 'Sign in', cap: 'Same account as the website' },
+  { clip: 'clips/home', name: 'Home', cap: 'Hero, Continue Watching, genre rows' },
+  { clip: 'clips/search', name: 'Search', cap: '300 ms debounce, genre chips' },
+  { clip: 'clips/title', name: 'Title page', cap: 'Player, episode pills, comments' },
 ]
-const STEPS = ['Sign in with a real account', 'Browse Home and search', 'Open a title and play', 'Progress appears on the website']
 const START = 0.5
-const STEP = 0.42
 
 export default function DemoSlide() {
   const { on } = useSlide()
   const zoom = useZoom()
   const [refs, step] = useChainStep(SCREENS.length, 'x')
-  const landed = chainEnd(SCREENS.length, START, STEP, true)
+  const landed = chainEnd(SCREENS.length, START, 0, true)
   return (
     <>
       <WaveTitle text="Live catalog, real accounts" />
-      <div className="demo">
-        <div className="screens" data-focal>
-          {SCREENS.map((s, k) => {
-            // Home pops up from a pixel; Search flows out of Home, Title out of Search.
-            const m = chainMotion({ k, n: SCREENS.length, step, on, axis: 'x', start: START, firstPop: true })
-            return (
-              <motion.figure key={s.name} ref={(el) => (refs.current[k] = el)} className="screen" style={{ zIndex: SCREENS.length - k }} initial={false} {...m}>
-                <Phone src={asset(s.src)} alt={`${s.name} screen. Tap to enlarge`} onClick={() => zoom({ src: asset(s.src), alt: `${s.name} screen` })} />
-                <figcaption>
-                  <strong>{s.name}</strong>
-                  <Typewriter as="span" className="cap" delay={landed + k * 0.35} text={s.cap} />
-                </figcaption>
-              </motion.figure>
-            )
-          })}
-        </div>
-        <div className="demo-steps">
-          <ol className="steps">
-            {STEPS.map((t, i) => (
-              <FromLeft as="li" key={t} delay={landed + i * 0.14} whileHover={{ x: 8 }}>
-                <span className="step-n">{i + 1}</span>{t}
-              </FromLeft>
-            ))}
-          </ol>
-        </div>
+      <div className="screens four" data-focal>
+        {SCREENS.map((s, k) => {
+          // Sign in pops up from a pixel; each next screen flows out of the one before.
+          const m = chainMotion({ k, n: SCREENS.length, step, on, axis: 'x', start: START, firstPop: true })
+          const poster = asset(`${s.clip}.webp`)
+          const video = asset(`${s.clip}.mp4`)
+          return (
+            <motion.figure key={s.name} ref={(el) => (refs.current[k] = el)} className="screen" style={{ zIndex: SCREENS.length - k }} initial={false} {...m}>
+              <Phone src={poster} video={video} clipDelay={landed} alt={`${s.name} recording. Tap to enlarge`}
+                onClick={() => zoom({ src: poster, video, alt: `${s.name}` })} />
+              <figcaption>
+                <strong>{s.name}</strong>
+                <Typewriter as="span" className="cap" delay={landed + k * 0.3} text={s.cap} />
+              </figcaption>
+            </motion.figure>
+          )
+        })}
       </div>
     </>
   )

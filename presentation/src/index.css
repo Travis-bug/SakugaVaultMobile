@@ -221,7 +221,7 @@ button { font: inherit; color: inherit; }
 .wire-dot { fill: var(--accent-soft); }
 .api-card .card-body { flex-direction: column; align-items: flex-start; gap: 12px; }
 .idea-shared { padding-left: 12px; }
-.ticks, .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ticks { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
 .ticks li { position: relative; padding-left: 26px; cursor: default; }
 .ticks li::before { content: ''; position: absolute; left: 0; top: 0.5em; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--accent); }
 
@@ -239,16 +239,17 @@ button { font: inherit; color: inherit; }
 .detail p { margin: 0; }
 
 /* Demo */
-.demo { display: grid; grid-template-columns: 3fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
 .screens { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(14px, 2.4vw, 32px); }
 .screen { margin: 0; position: relative; perspective: 1000px; }
 .screen .phone { width: 100%; max-height: 58vh; }
 .screen .phone img { max-height: 58vh; object-fit: cover; object-position: top; }
+.phone video { display: block; width: 100%; height: auto; aspect-ratio: 480 / 1036; object-fit: cover; object-position: top; pointer-events: none; background: #0b0f15; }
+.screens.four { grid-template-columns: repeat(4, 1fr); max-width: 1100px; }
+.screens.four .phone, .screens.four .phone video { max-height: 60vh; }
+.zoom video { max-height: 84vh; max-width: 92vw; border-radius: 26px; border: 1.5px solid rgba(255, 255, 255, 0.2); }
 .screen figcaption { margin-top: 12px; }
 .screen figcaption strong { display: block; font-size: 1.1rem; }
 .cap { display: block; color: var(--muted); font-size: 0.88rem; }
-.steps li { display: flex; gap: 14px; align-items: baseline; font-size: 1.05rem; cursor: default; }
-.step-n { flex: none; width: 1.8em; height: 1.8em; display: inline-grid; place-items: center; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent-soft); font-weight: 700; font-size: 0.85rem; }
 
 /* Episodes */
 .episodes { display: grid; grid-template-columns: 1.1fr 1fr; gap: clamp(24px, 4vw, 56px); align-items: start; }
@@ -404,7 +405,7 @@ button { font: inherit; color: inherit; }
   .idea-shared { grid-column: 1 / -1; padding: 28px 0 0; }
 }
 @media (max-width: 900px) {
-  .grid-title, .arch, .demo, .episodes, .two-col, .testing, .limits { grid-template-columns: 1fr; }
+  .grid-title, .arch, .episodes, .two-col, .testing, .limits { grid-template-columns: 1fr; }
   .stack { height: 62vh; margin-top: 12px; }
   .idea { grid-template-columns: 1fr; gap: 0; }
   .idea-wires { display: none; }
@@ -413,8 +414,8 @@ button { font: inherit; color: inherit; }
   .layer-card .pill { min-width: 0; }
   .layer-card .card-body { flex-direction: column; align-items: flex-start; gap: 10px; }
   .screens { grid-template-columns: repeat(3, 1fr); }
+  .screens.four { grid-template-columns: repeat(2, 1fr); }
   .screen .phone, .screen .phone img { max-height: 44vh; }
-  .demo-steps { margin-top: 8px; }
   .dots { display: none; }
   .closing-phone { width: 60%; }
 }
