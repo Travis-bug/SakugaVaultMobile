@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { ACCEL, GO, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
+import { ACCEL, GO, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useEdgeFade, useSlide, useZoom } from '../components/kit.jsx'
 
 // A working copy of the app's episode picker (EpisodePicker.java), for Naruto's 220 episodes.
 const TOTAL = 220
@@ -13,6 +13,7 @@ function Picker() {
   const { on } = useSlide()
   const [scope, animate] = useAnimate()
   const pills = useRef([])
+  const row = useEdgeFade()
   const [current, setCurrent] = useState(1)
   const [open, setOpen] = useState(null)
   const busy = useRef(false)
@@ -76,7 +77,7 @@ function Picker() {
         <span>Naruto · 220 episodes</span>
         <span className="muted">Now playing <motion.b key={current} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4, ease: GO }}>EP {current}</motion.b></span>
       </div>
-      <div className="fathers">
+      <div className="fathers edge-fade" ref={row}>
         {PAGES.map((p, i) => {
           const hot = holds(p, current)
           return (

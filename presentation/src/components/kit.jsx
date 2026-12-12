@@ -187,6 +187,30 @@ export function Phone({ src, alt, className = '', onClick, children, tilt = 12, 
   )
 }
 
+/* ---------------- Edge fade for sideways rows ---------------- */
+
+// Sets --fl and --fr (0 to 1) on a scrolling row: how much its left and right edges should
+// fade, based on how far there is left to scroll that way. The .edge-fade mask reads them.
+export function useEdgeFade(fade = 36) {
+  const ref = useRef(null)
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const update = () => {
+      const max = el.scrollWidth - el.clientWidth
+      el.style.setProperty('--fl', Math.min(1, el.scrollLeft / fade).toFixed(3))
+      el.style.setProperty('--fr', Math.min(1, Math.max(0, max - el.scrollLeft) / fade).toFixed(3))
+    }
+    update()
+    el.addEventListener('scroll', update, { passive: true })
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    Array.from(el.children).forEach((c) => ro.observe(c))
+    return () => { el.removeEventListener('scroll', update); ro.disconnect() }
+  }, [fade])
+  return ref
+}
+
 /* ---------------- Unfolding chain ---------------- */
 
 // Items start folded into the first one (the "parent"). On build, item 1 drops out of
