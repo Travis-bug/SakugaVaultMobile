@@ -54,7 +54,7 @@ export function WaveTitle({ text, delay = 0.1, as = 'h2', className = '' }) {
                 key={k}
                 className="wave-letter"
                 initial={false}
-                animate={on ? { opacity: 1, x: 0, filter: 'blur(0px)' } : { opacity: 0, x: -30, filter: 'blur(6px)' }}
+                animate={on ? { opacity: 1, x: 0 } : { opacity: 0, x: -30 }}
                 transition={{ duration: 0.7, ease: GO, delay: on ? delay + k * 0.026 : 0 }}
               >
                 <motion.span
@@ -192,50 +192,52 @@ export function useChainStep(count, axis = 'y') {
   return [refs, step]
 }
 
-export function chainMotion({ k, n, step, on, axis, start, stepDur, firstPop }) {
-  const P = Math.max(n - 1, 1)
-  const pos = Array.from({ length: P + 1 }, (_, p) => -Math.max(0, k - p) * step + Math.max(0, k - p) * 7)
-  const scl = Array.from({ length: P + 1 }, (_, p) => 1 - Math.max(0, k - p) * 0.04)
-  const times = pos.map((_, p) => p / P)
-  const ease = Array(P).fill(GO)
+// One smooth move per item (no stop at each step), staggered so each item still
+// leaves from under the one before it. Reads as a single fluid unfold.
+export const UNFOLD = 0.8
+export const UNFOLD_GAP = 0.085
+export function chainMotion({ k, n, step, on, axis, start, firstPop }) {
+  const folded = -k * step + k * 6
+  const foldScale = 1 - k * 0.035
   if (!on) {
     return {
-      animate: { [axis]: pos[0], scale: k === 0 && firstPop ? 0.004 : scl[0], opacity: 0 },
+      animate: { [axis]: folded, scale: k === 0 && firstPop ? 0.004 : foldScale, opacity: 0 },
       transition: { duration: 0.2 },
     }
   }
-  const unfoldAt = start + (firstPop ? 0.45 : 0.25)
+  const unfoldAt = start + (firstPop ? 0.4 : 0.2) + k * UNFOLD_GAP
   return {
-    animate: { [axis]: pos, scale: k === 0 && firstPop ? 1 : scl, opacity: 1 },
+    animate: { [axis]: 0, scale: 1, opacity: 1 },
     transition: {
-      [axis]: { duration: stepDur * P, times, ease, delay: unfoldAt },
+      [axis]: { duration: UNFOLD, ease: GO, delay: unfoldAt },
       scale: k === 0 && firstPop
-        ? { type: 'spring', stiffness: 120, damping: 15, delay: start }
-        : { duration: stepDur * P, times, ease, delay: unfoldAt },
+        ? { type: 'spring', stiffness: 120, damping: 16, delay: start }
+        : { duration: UNFOLD, ease: GO, delay: unfoldAt },
       opacity: { duration: 0.3, delay: start },
     },
   }
 }
 
-// When the unfold has finished, for chaining the next animation.
-export const chainEnd = (n, start, stepDur, firstPop) => start + (firstPop ? 0.45 : 0.25) + stepDur * Math.max(n - 1, 1)
+// When the unfold has (nearly) settled, for chaining the next animation.
+export const chainEnd = (n, start, _stepDur, firstPop) => start + (firstPop ? 0.4 : 0.2) + (n - 1) * UNFOLD_GAP + UNFOLD * 0.6
 
 /* ---------------- Water flowing through ---------------- */
 
-// A layer that fills a card like water, then settles to a soft tint.
-export function Liquid({ delay = 0, dir = 'down', settle = 0.28 }) {
+// A soft sheet that runs down a card like water down a wall, then settles to a faint tint.
+// Call it with consecutive delays/durations for neighbouring cards so it reads as one flow.
+export function Liquid({ delay = 0, duration = 0.5, settle = 0.55, strong = false }) {
   const { on } = useSlide()
-  const closed = dir === 'down' ? 'inset(0% 0% 100% 0%)' : 'inset(0% 100% 0% 0%)'
   return (
-    <motion.span
-      className={`liquid liquid-${dir}`}
-      aria-hidden="true"
-      initial={false}
-      animate={on ? { clipPath: 'inset(0% 0% 0% 0%)', opacity: [1, 1, settle] } : { clipPath: closed, opacity: 1 }}
-      transition={on
-        ? { clipPath: { duration: 0.5, ease: [0.45, 0, 0.55, 1], delay }, opacity: { duration: 1.3, times: [0, 0.45, 1], delay } }
-        : { duration: 0 }}
-    />
+    <span className={`liquid ${strong ? 'strong' : ''}`} aria-hidden="true">
+      <motion.span
+        className="liquid-sheet"
+        initial={false}
+        animate={on ? { y: '0%', opacity: [1, 1, settle] } : { y: '-101%', opacity: 1 }}
+        transition={on
+          ? { y: { duration, ease: 'linear', delay }, opacity: { duration: duration + 1.2, times: [0, 0.35, 1], delay } }
+          : { duration: 0 }}
+      />
+    </span>
   )
 }
 

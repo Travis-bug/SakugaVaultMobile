@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { LayoutGroup, motion } from 'motion/react'
 import { FiColumns, FiGrid, FiPlay, FiSmartphone, FiTablet } from 'react-icons/fi'
-import { GO, Eyebrow, FromLeft, Pop, WaveTitle, useSlide } from '../components/kit.jsx'
+import { GO, FromLeft, Pop, WaveTitle, useSlide } from '../components/kit.jsx'
 import { IconBadge } from '../components/Card.jsx'
 
 const POINTS = [
@@ -21,7 +21,7 @@ function Wireframe() {
     transition: on ? { ...spring, delay: 0.9 + i * 0.12 } : { duration: 0.15 },
   })
   return (
-    <div className="wf-wrap">
+    <div className="wf-wrap" data-focal>
       <div className="seg" role="group" aria-label="Layout">
         {[['Phone', false, FiSmartphone], ['Tablet', true, FiTablet]].map(([name, val, Icon]) => (
           <button key={name} type="button" className={tablet === val ? 'on' : ''} onClick={() => setTablet(val)} aria-pressed={tablet === val}>
@@ -55,7 +55,6 @@ function Wireframe() {
 export default function TabletSlide() {
   return (
     <>
-      <Eyebrow>Tablet</Eyebrow>
       <WaveTitle text="Layouts for tablets" />
       <div className="two-col">
         <div className="points">

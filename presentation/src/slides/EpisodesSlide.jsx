@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion, useAnimate } from 'motion/react'
-import { ACCEL, GO, Eyebrow, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
+import { ACCEL, GO, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
 
 // A working copy of the app's episode picker (EpisodePicker.java), for Naruto's 220 episodes.
 const TOTAL = 220
@@ -71,7 +71,7 @@ function Picker() {
   const eps = page ? Array.from({ length: Math.min(12, page[1] - page[0] + 1) }, (_, k) => page[0] + k) : []
 
   return (
-    <div className="picker" ref={scope}>
+    <div className="picker" ref={scope} data-focal>
       <div className="picker-head">
         <span>Naruto · 220 episodes</span>
         <span className="muted">Now playing <motion.b key={current} initial={{ y: -8, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ duration: 0.4, ease: GO }}>EP {current}</motion.b></span>
@@ -133,7 +133,6 @@ export default function EpisodesSlide() {
   const landed = chainEnd(SHOTS.length, START, STEP, true)
   return (
     <>
-      <Eyebrow>Title page</Eyebrow>
       <WaveTitle text="Episodes in pills of 50" />
       <div className="episodes">
         <motion.div initial={false} animate={on ? { opacity: 1, x: 0 } : { opacity: 0, x: -40 }} transition={{ duration: 0.8, ease: GO, delay: on ? 0.4 : 0 }}>
@@ -141,7 +140,7 @@ export default function EpisodesSlide() {
         </motion.div>
         <div className="mini-screens">
           {SHOTS.map((s, k) => {
-            const m = chainMotion({ k, n: SHOTS.length, step, on, axis: 'x', start: START, stepDur: STEP, firstPop: true })
+            const m = chainMotion({ k, n: SHOTS.length, step, on, axis: 'x', start: START, firstPop: true })
             return (
               <motion.figure key={s.src} ref={(el) => (refs.current[k] = el)} className="screen small" style={{ zIndex: SHOTS.length - k }} initial={false} {...m}>
                 <Phone src={asset(s.src)} alt={`${s.alt}. Tap to enlarge`} onClick={() => zoom({ src: asset(s.src), alt: s.alt })} />

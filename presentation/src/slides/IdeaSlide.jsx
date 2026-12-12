@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { FiGlobe, FiServer, FiSmartphone } from 'react-icons/fi'
-import { GO, Eyebrow, FromLeft, Pop, Typewriter, WaveTitle, useSlide } from '../components/kit.jsx'
+import { GO, FromLeft, Pop, Typewriter, WaveTitle, useSlide } from '../components/kit.jsx'
 import { Card, IconBadge } from '../components/Card.jsx'
 
 const FRONTS = [
@@ -31,7 +31,6 @@ export default function IdeaSlide() {
   const front = FRONTS.find((f) => f.id === picked)
   return (
     <>
-      <Eyebrow>The idea</Eyebrow>
       <WaveTitle text="One account, two front ends" />
       <div className="idea">
         <div className="idea-fronts">
@@ -54,7 +53,7 @@ export default function IdeaSlide() {
           <Wire lit={picked === 'web'} delay={1.2} />
           <Wire lit={picked === 'app'} delay={1.35} flip />
         </div>
-        <Pop delay={0.35} className="idea-api">
+        <Pop delay={0.35} className="idea-api" data-focal>
           <Card selected={!!picked} onSelect={() => setPicked(picked === 'web' ? 'app' : 'web')} className="api-card">
             <IconBadge icon={FiServer} size={52} />
             <strong>ASP.NET Core API</strong>

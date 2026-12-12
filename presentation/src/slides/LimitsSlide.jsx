@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { FiFileText, FiFilm } from 'react-icons/fi'
-import { GO, Eyebrow, FromLeft, Pop, WaveTitle, chainMotion, useChainStep, useSlide } from '../components/kit.jsx'
+import { GO, FromLeft, Pop, WaveTitle, chainMotion, useChainStep, useSlide } from '../components/kit.jsx'
 import { IconBadge } from '../components/Card.jsx'
 
 const LIMITS = [
@@ -44,15 +44,14 @@ export default function LimitsSlide() {
   const [refs, step] = useChainStep(TODO.length, 'x')
   return (
     <>
-      <Eyebrow>Known limitations</Eyebrow>
       <WaveTitle text="What we'd tell you up front" />
-      <div className="limits">
+      <div className="limits" data-focal>
         {LIMITS.map((l, i) => <FlipCard key={l.head} item={l} delay={on ? 0.6 + i * 0.22 : 0} />)}
       </div>
       <FromLeft as="h3" className="accent-head" delay={1.2}>Still to do</FromLeft>
       <div className="tags">
         {TODO.map((t, k) => {
-          const m = chainMotion({ k, n: TODO.length, step, on, axis: 'x', start: 1.35, stepDur: 0.26 })
+          const m = chainMotion({ k, n: TODO.length, step, on, axis: 'x', start: 1.35 })
           return (
             <motion.span key={t} ref={(el) => (refs.current[k] = el)} className="pill pill-muted" style={{ zIndex: TODO.length - k }} initial={false} {...m}
               whileHover={{ scale: 1.06, borderColor: '#FF8844', color: '#FFC774' }}>

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion, useInView } from 'motion/react'
+import { AnimatePresence, MotionConfig, motion, useInView, useMotionValue, useSpring } from 'motion/react'
 import { GO, SlideCtx, ZoomCtx } from './components/kit.jsx'
 import TitleSlide from './slides/TitleSlide.jsx'
 import IdeaSlide from './slides/IdeaSlide.jsx'
@@ -25,12 +25,53 @@ const SLIDES = [
   { id: 'thanks', label: 'Thank you', C: ClosingSlide },
 ]
 
+// What the glow can move to when it is tapped.
+const FOCUSABLE = '[data-focal], .card, .phone, .picker, .flip, .bar-row, .wf-wrap, .stack-pill'
+
 function Slide({ index, id, onVisible, children }) {
   const ref = useRef(null)
   const on = useInView(ref, { amount: 0.55 })
+  const [lit, setLit] = useState(false)
+  const gx = useMotionValue(0)
+  const gy = useMotionValue(0)
+  const x = useSpring(gx, { stiffness: 50, damping: 18 })
+  const y = useSpring(gy, { stiffness: 50, damping: 18 })
   useEffect(() => { if (on) onVisible(index) }, [on, index, onVisible])
+
+  const moveTo = useCallback((el, jump) => {
+    const s = ref.current.getBoundingClientRect()
+    const r = el.getBoundingClientRect()
+    const cx = r.left - s.left + r.width / 2
+    const cy = r.top - s.top + r.height / 2
+    if (jump) { x.jump(cx); y.jump(cy) }
+    gx.set(cx)
+    gy.set(cy)
+  }, [gx, gy, x, y])
+
+  // The glow sits behind the slide's focal point ([data-focal]); slides without one get none.
+  useEffect(() => {
+    const focal = ref.current.querySelector('[data-focal]')
+    setLit(!!focal)
+    if (!focal || !on) return
+    moveTo(focal, true)
+    const t = setTimeout(() => moveTo(focal), 1800) // after the build has settled
+    const ro = new ResizeObserver(() => moveTo(focal))
+    ro.observe(ref.current)
+    return () => { clearTimeout(t); ro.disconnect() }
+  }, [on, moveTo])
+
+  const follow = (e) => {
+    if (!lit) return
+    const el = e.target.closest?.(FOCUSABLE)
+    if (el && ref.current.contains(el)) moveTo(el)
+  }
+
   return (
-    <section ref={ref} id={id} className="slide" aria-label={`Slide ${index + 1} of ${SLIDES.length}`}>
+    <section ref={ref} id={id} className="slide" aria-label={`Slide ${index + 1} of ${SLIDES.length}`} onPointerDown={follow}>
+      {lit && (
+        <motion.div className="glow" aria-hidden="true" style={{ x, y }} initial={false}
+          animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 0.7 }} transition={{ duration: 1.2, ease: GO }} />
+      )}
       <SlideCtx.Provider value={{ on, index }}>
         <div className="slide-inner">{children}</div>
       </SlideCtx.Provider>

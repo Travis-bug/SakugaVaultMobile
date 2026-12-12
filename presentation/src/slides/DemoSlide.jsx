@@ -1,5 +1,5 @@
 import { motion } from 'motion/react'
-import { Eyebrow, FromLeft, Phone, Pop, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
+import { FromLeft, Phone, Typewriter, WaveTitle, asset, chainEnd, chainMotion, useChainStep, useSlide, useZoom } from '../components/kit.jsx'
 
 const SCREENS = [
   { src: 'shots/home.webp', name: 'Home', cap: 'Hero, Continue Watching, genre rows' },
@@ -17,13 +17,12 @@ export default function DemoSlide() {
   const landed = chainEnd(SCREENS.length, START, STEP, true)
   return (
     <>
-      <Eyebrow>Live demo</Eyebrow>
       <WaveTitle text="Live catalog, real accounts" />
       <div className="demo">
-        <div className="screens">
+        <div className="screens" data-focal>
           {SCREENS.map((s, k) => {
             // Home pops up from a pixel; Search flows out of Home, Title out of Search.
-            const m = chainMotion({ k, n: SCREENS.length, step, on, axis: 'x', start: START, stepDur: STEP, firstPop: true })
+            const m = chainMotion({ k, n: SCREENS.length, step, on, axis: 'x', start: START, firstPop: true })
             return (
               <motion.figure key={s.name} ref={(el) => (refs.current[k] = el)} className="screen" style={{ zIndex: SCREENS.length - k }} initial={false} {...m}>
                 <Phone src={asset(s.src)} alt={`${s.name} screen. Tap to enlarge`} onClick={() => zoom({ src: asset(s.src), alt: `${s.name} screen` })} />
@@ -36,7 +35,6 @@ export default function DemoSlide() {
           })}
         </div>
         <div className="demo-steps">
-          <Pop delay={landed - 0.3} as="h3" className="accent-head">What to show</Pop>
           <ol className="steps">
             {STEPS.map((t, i) => (
               <FromLeft as="li" key={t} delay={landed + i * 0.14} whileHover={{ x: 8 }}>

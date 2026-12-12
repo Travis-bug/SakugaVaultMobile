@@ -49,16 +49,20 @@ button { font: inherit; color: inherit; }
   padding: clamp(56px, 9vh, 96px) var(--pad);
   overflow: clip; /* not hidden: focus must not scroll the slide sideways */
 }
-.slide::before { /* soft glow, no hard stripes */
-  content: '';
+/* Soft light that sits behind each slide's focal point (set from App.jsx). */
+.glow {
   position: absolute;
-  inset: -20% -10% auto auto;
-  width: 60vw;
-  height: 60vw;
-  background: radial-gradient(closest-side, rgba(255, 136, 68, 0.08), transparent);
+  left: 0;
+  top: 0;
+  width: 900px;
+  height: 900px;
+  margin: -450px 0 0 -450px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 136, 68, 0.085), rgba(255, 136, 68, 0.03) 55%, transparent);
   pointer-events: none;
+  z-index: 0;
 }
-.slide-inner { width: 100%; max-width: 1240px; margin: 0 auto; position: relative; }
+.slide-inner { width: 100%; max-width: 1240px; margin: 0 auto; position: relative; z-index: 1; }
 
 .eyebrow {
   margin: 0 0 0.6rem;
@@ -106,8 +110,8 @@ button { font: inherit; color: inherit; }
   position: relative;
   padding: 0.45em 1.1em;
   border-radius: 999px;
-  border: 1.5px solid var(--accent);
-  background: var(--accent-dim);
+  border: 1.5px solid rgba(255, 136, 68, 0.7);
+  background: #221a16;
   color: var(--accent-soft);
   font-weight: 700;
   font-size: 0.92rem;
@@ -115,6 +119,13 @@ button { font: inherit; color: inherit; }
   cursor: default;
   user-select: none;
 }
+.stack-tags { position: relative; align-items: center; }
+.stack-pill { cursor: pointer; z-index: 2; font: inherit; font-weight: 700; font-size: 0.92rem; -webkit-tap-highlight-color: transparent; }
+.stack-pill::after { content: '+'; margin-left: 0.5em; display: inline-block; transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.stack-pill.open::after { transform: rotate(45deg); }
+.stack-pill:hover { border-color: var(--accent-soft); }
+.stack-pill:focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 3px; }
+.tag { z-index: 1; border-color: rgba(255, 136, 68, 0.55); background: transparent; }
 .pill-muted { border-color: rgba(255, 255, 255, 0.22); background: var(--card); color: var(--muted); }
 .pill.mini { font-size: 0.68rem; padding: 0.3em 0.8em; }
 .pill.mini:not(.hot) { border-color: rgba(255, 255, 255, 0.22); background: transparent; color: var(--muted); }
@@ -150,15 +161,21 @@ button { font: inherit; color: inherit; }
   color: var(--accent-soft);
 }
 
-/* Water fill */
+/* Water running down a wall: a soft sheet with a feathered leading edge. */
 .liquid {
   position: absolute;
   inset: 0;
   z-index: 0;
+  overflow: hidden;
   pointer-events: none;
-  background: linear-gradient(180deg, rgba(255, 136, 68, 0.55), rgba(255, 136, 68, 0.18));
+  border-radius: inherit;
 }
-.liquid-right { background: linear-gradient(90deg, rgba(255, 136, 68, 0.5), rgba(255, 136, 68, 0.16)); }
+.liquid-sheet {
+  position: absolute;
+  inset: 0 0 -18% 0;
+  background: linear-gradient(180deg, rgba(255, 136, 68, 0.11) 0%, rgba(255, 136, 68, 0.07) 70%, rgba(255, 136, 68, 0) 100%);
+}
+.liquid.strong .liquid-sheet { inset: 0; background: rgba(255, 136, 68, 0.55); }
 .pipe {
   position: relative;
   display: block;
@@ -169,7 +186,6 @@ button { font: inherit; color: inherit; }
   border-radius: 3px;
   overflow: hidden;
 }
-.pipe .liquid { background: var(--accent); }
 .pipe.short { height: 16px; margin-left: 30px; }
 
 /* ---------- Phones ---------- */
@@ -191,11 +207,9 @@ button { font: inherit; color: inherit; }
 .grid-title { display: grid; grid-template-columns: 1.15fr 1fr; gap: clamp(24px, 4vw, 64px); align-items: center; }
 .byline { display: flex; flex-direction: column; gap: 2px; }
 .byline span { color: var(--muted); font-size: 0.92rem; }
-.scroll-cue { margin-top: 2.2rem; color: var(--muted); font-size: 0.82rem; letter-spacing: 0.08em; }
 .stack { position: relative; height: min(74vh, 640px); perspective: 1200px; }
 .stack-item { position: absolute; top: 0; left: 4%; width: min(46%, 300px); }
 .stack-item .phone { cursor: pointer; width: 100%; }
-.hint { position: absolute; bottom: -10px; left: 4%; margin: 0; color: var(--muted); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; }
 
 /* Idea slide */
 .idea { display: grid; grid-template-columns: minmax(220px, 1fr) 110px minmax(200px, 0.9fr) minmax(220px, 1fr); align-items: center; gap: 0 16px; }

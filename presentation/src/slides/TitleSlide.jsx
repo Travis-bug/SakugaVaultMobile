@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { motion } from 'motion/react'
-import { GO, Eyebrow, FromLeft, Phone, WaveTitle, asset, chainMotion, useChainStep, useSlide } from '../components/kit.jsx'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { motion, useAnimate } from 'motion/react'
+import { GO, FromLeft, Phone, WaveTitle, asset, useSlide } from '../components/kit.jsx'
 
 const SHOTS = [
   { src: 'shots/home.webp', alt: 'Home screen' },
@@ -20,7 +20,7 @@ function PhoneStack() {
   const [order, setOrder] = useState([0, 1, 2]) // order[0] is in front
   const bringFront = (i) => setOrder((o) => (o[0] === i ? [...o.slice(1), i] : [i, ...o.filter((j) => j !== i)]))
   return (
-    <div className="stack" aria-label="App screenshots. Tap one to bring it to the front.">
+    <div className="stack" data-focal aria-label="App screenshots. Tap one to bring it to the front.">
       {SHOTS.map((s, i) => {
         const slot = SLOTS[order.indexOf(i)]
         const front = order[0] === i
@@ -47,26 +47,58 @@ function PhoneStack() {
           </motion.div>
         )
       })}
-      <motion.p className="hint" initial={false} animate={{ opacity: on ? 1 : 0 }} transition={{ delay: on ? 1.6 : 0 }}>Tap a screen</motion.p>
     </div>
   )
 }
 
+// The tech tags fold into one "Stack" pill. Tapping it works like the app's father
+// pills: a pop shake, then the tags slide out from it (fast to leave, slow to arrive);
+// tapping again gathers them back in.
 function Tags() {
   const { on } = useSlide()
-  const [refs, step] = useChainStep(TAGS.length, 'x')
+  const [scope, animate] = useAnimate()
+  const stackRef = useRef(null)
+  const tagRefs = useRef([])
+  const [open, setOpen] = useState(false)
+  const busy = useRef(false)
+
+  const gatherOffsets = () => {
+    const c = stackRef.current.offsetLeft + stackRef.current.offsetWidth / 2
+    return tagRefs.current.map((el) => c - (el.offsetLeft + el.offsetWidth / 2))
+  }
+
+  // start (and reset) folded into the Stack pill
+  useLayoutEffect(() => {
+    if (!tagRefs.current[0]) return
+    const dx = gatherOffsets()
+    tagRefs.current.forEach((el, j) => animate(el, { x: dx[j], scale: 0.55, opacity: 0 }, { duration: 0 }))
+    setOpen(false)
+  }, [on, animate])
+
+  const toggle = () => {
+    if (busy.current) return
+    busy.current = true
+    const dx = gatherOffsets()
+    animate(stackRef.current, { scale: [1, 1.14, 0.97, 1.02, 1], rotate: [0, -4, 3.5, -2, 1, 0] }, { duration: 0.38 })
+    tagRefs.current.forEach((el, j) => {
+      if (!open) animate(el, { x: [dx[j], 0], scale: [0.55, 1], opacity: [0, 1] }, { duration: 0.42, ease: GO, delay: 0.12 + j * 0.05 })
+      else animate(el, { x: dx[j], scale: 0.55, opacity: 0 }, { duration: 0.28, ease: [0.25, 1, 0.5, 1], delay: (TAGS.length - 1 - j) * 0.03 })
+    })
+    setOpen(!open)
+    setTimeout(() => { busy.current = false }, 600)
+  }
+
   return (
-    <div className="tags">
-      {TAGS.map((t, k) => {
-        const m = chainMotion({ k, n: TAGS.length, step, on, axis: 'x', start: 0.9, stepDur: 0.22 })
-        return (
-          <motion.span key={t} ref={(el) => (refs.current[k] = el)} className="pill" style={{ zIndex: TAGS.length - k }} initial={false} {...m}
-            whileHover={{ scale: 1.08, backgroundColor: '#FF8844', color: '#0B0F15' }}>
-            {t}
-          </motion.span>
-        )
-      })}
-    </div>
+    <motion.div ref={scope} className="tags stack-tags" initial={false}
+      animate={on ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.6 }}
+      transition={on ? { type: 'spring', stiffness: 140, damping: 16, delay: 0.9 } : { duration: 0.15 }}>
+      <button type="button" ref={stackRef} className={`pill stack-pill ${open ? 'open' : ''}`} onClick={toggle} aria-expanded={open}>
+        Stack
+      </button>
+      {TAGS.map((t, k) => (
+        <span key={t} ref={(el) => (tagRefs.current[k] = el)} className="pill tag" aria-hidden={!open}>{t}</span>
+      ))}
+    </motion.div>
   )
 }
 
@@ -74,7 +106,6 @@ export default function TitleSlide() {
   return (
     <div className="grid-title">
       <div>
-        <Eyebrow>Sakuga Vault</Eyebrow>
         <WaveTitle as="h1" className="display" text="SakugaVault Mobile" />
         <FromLeft as="p" className="lead" delay={0.6}>
           Anime discovery and streaming on Android, built on the same API as the SakugaVault website.
@@ -84,7 +115,6 @@ export default function TitleSlide() {
           <strong>Travis Eweka · Zuheb Mohamud</strong>
           <span>COMP3074 Mobile Application Development I · Fall 2026</span>
         </FromLeft>
-        <FromLeft className="scroll-cue" delay={2}>Scroll, swipe or press ↓</FromLeft>
       </div>
       <PhoneStack />
     </div>

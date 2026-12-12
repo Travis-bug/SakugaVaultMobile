@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { motion } from 'motion/react'
 import { FiRefreshCw, FiUser, FiWifi, FiWifiOff } from 'react-icons/fi'
-import { Eyebrow, FromLeft, Liquid, SlideCtx, Typewriter, WaveTitle, chainEnd, chainMotion, useChainStep, useSlide } from '../components/kit.jsx'
+import { FromLeft, Liquid, SlideCtx, Typewriter, WaveTitle, chainMotion, useChainStep, useSlide } from '../components/kit.jsx'
 import { Card, IconBadge } from '../components/Card.jsx'
 
 const POINTS = [
@@ -16,23 +16,24 @@ const FLOW = [
   { t: 'Sent to your account', why: 'Only for the account that recorded it; the website shows the progress.' },
 ]
 const START = 0.6
-const STEP = 0.28
+const CARD_T = 0.36
+const PIPE_T = 0.12
 
 function SyncFlow() {
   const { on } = useSlide()
   const [refs, step] = useChainStep(FLOW.length, 'y')
   const [picked, setPicked] = useState(null)
-  const flowAt = chainEnd(FLOW.length, START, STEP, false) + 0.1
+  const flowAt = (k) => START + 0.35 + k * (CARD_T + PIPE_T)
   return (
-    <div className="flow">
+    <div className="flow" data-focal>
       {FLOW.map((f, k) => {
-        const m = chainMotion({ k, n: FLOW.length, step, on, axis: 'y', start: START, stepDur: STEP })
+        const m = chainMotion({ k, n: FLOW.length, step, on, axis: 'y', start: START })
         return (
           <motion.div key={f.t} ref={(el) => (refs.current[k] = el)} className="flow-item" style={{ zIndex: FLOW.length - k }} initial={false} {...m}>
-            <Card selected={picked === k} onSelect={() => setPicked(picked === k ? null : k)} liquid={flowAt + k * 0.42} liquidDir="right" className={`flow-card ${k === FLOW.length - 1 ? 'last' : ''}`}>
+            <Card selected={picked === k} onSelect={() => setPicked(picked === k ? null : k)} liquid={{ delay: flowAt(k), duration: CARD_T }} className={`flow-card ${k === FLOW.length - 1 ? 'last' : ''}`}>
               <span className="flow-n">{k + 1}</span>{f.t}
             </Card>
-            {k < FLOW.length - 1 && <span className="pipe short" aria-hidden="true"><Liquid delay={flowAt + k * 0.42 + 0.3} settle={0.9} /></span>}
+            {k < FLOW.length - 1 && <span className="pipe short" aria-hidden="true"><Liquid delay={flowAt(k) + CARD_T} duration={PIPE_T} settle={0.8} strong /></span>}
           </motion.div>
         )
       })}
@@ -54,7 +55,6 @@ export default function OfflineSlide() {
   }
   return (
     <>
-      <Eyebrow>Offline mode</Eyebrow>
       <WaveTitle text="Keeps working without a connection" />
       <div className="two-col">
         <div className="points">

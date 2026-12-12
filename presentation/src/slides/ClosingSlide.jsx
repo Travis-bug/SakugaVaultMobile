@@ -1,13 +1,12 @@
 import { motion } from 'motion/react'
 import { FiGithub } from 'react-icons/fi'
-import { Eyebrow, FromLeft, Phone, Pop, WaveTitle, asset, useZoom } from '../components/kit.jsx'
+import { FromLeft, Phone, Pop, WaveTitle, asset, useZoom } from '../components/kit.jsx'
 
 export default function ClosingSlide() {
   const zoom = useZoom()
   return (
     <div className="grid-title">
       <div>
-        <Eyebrow>Sakuga Vault</Eyebrow>
         <WaveTitle as="h2" className="display" text="Thank you" />
         <FromLeft as="p" className="lead" delay={0.7}>Questions?</FromLeft>
         <FromLeft delay={1}>
@@ -20,7 +19,7 @@ export default function ClosingSlide() {
           <span>COMP3074 · Fall 2026</span>
         </FromLeft>
       </div>
-      <Pop delay={0.5} className="closing-phone">
+      <Pop delay={0.5} className="closing-phone" data-focal>
         <Phone src={asset('shots/playing.webp')} alt="Title page playing an episode. Tap to enlarge" onClick={() => zoom({ src: asset('shots/playing.webp'), alt: 'Title page playing an episode' })} />
       </Pop>
     </div>

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { animate, motion } from 'motion/react'
-import { GO, Eyebrow, FromLeft, Pop, Typewriter, WaveTitle, useSlide } from '../components/kit.jsx'
+import { GO, FromLeft, Pop, Typewriter, WaveTitle, useSlide } from '../components/kit.jsx'
 
 const SUITES = [
   { name: 'Unit (JVM)', n: 49, about: 'API errors, DTO mapping, episode labels and ranges, offline caches, the WorkManager retry.' },
@@ -26,12 +26,11 @@ export default function TestingSlide() {
   const [picked, setPicked] = useState(0)
   return (
     <>
-      <Eyebrow>Testing</Eyebrow>
       <WaveTitle text="93 tests, all passing" />
       <div className="testing">
         <div className="stats">
           {[[93, 'tests passed', true], [0, 'failed or skipped'], [0, 'lint errors']].map(([n, l, hot], i) => (
-            <Pop key={l} delay={0.5 + i * 0.18} className="stat">
+            <Pop key={l} delay={0.5 + i * 0.18} className="stat" data-focal={i === 0 ? '' : undefined}>
               <Count to={n} delay={0.6 + i * 0.18} className={`stat-n ${hot ? 'hot' : ''}`} />
               <span className="muted">{l}</span>
             </Pop>
